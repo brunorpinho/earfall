@@ -1,0 +1,17 @@
+// The website at earfallpuzzles.com: static files in site/, served by Cloudflare.
+// Deployed by .github/workflows/deploy.yml on every push to main.
+{
+  "name": "earfall-site",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "earfallpuzzles.com", "custom_domain": true },
+    { "pattern": "www.earfallpuzzles.com", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "preview_urls": false
+}
