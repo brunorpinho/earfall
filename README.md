@@ -3,6 +3,7 @@
 The website for the game Earfall: [earfallpuzzles.com](https://earfallpuzzles.com).
 
 - `site/` holds every file the website serves. `site/privacy.html` is a copy of `www/privacy.html` in the app repository: change it there first, then copy it here.
+- `site/icon.png`, `favicon.png`, `apple-touch-icon.png` and `banner.jpg` (the picture people see when they share a link) are copies of `art/website/` in the app repository. Change them there first too.
 - Every push to `main` deploys `site/` to Cloudflare (`.github/workflows/deploy.yml`). It needs the repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `LIST_PASSWORD`.
 - `privacy.html` at the top level only sends visitors of the old address, brunorpinho.github.io/earfall/privacy.html, to the new one.
 
