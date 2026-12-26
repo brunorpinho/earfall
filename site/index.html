@@ -13,15 +13,38 @@
 body{margin:0;font:18px/1.55 Georgia,serif;color:var(--ink);background:var(--paper)}
 a{color:inherit}
 header{background:var(--night);color:#f6efe0;text-align:center;padding:48px 20px 40px}
+html{scroll-behavior:smooth}
 header img{width:128px;height:128px;border-radius:28px;box-shadow:0 6px 24px #0006}
 h1{font-size:40px;line-height:1.1;margin:20px 0 8px}
 header p{margin:0 auto;max-width:28em;font-size:20px;color:#e9dfc8}
 .soon{display:inline-block;margin-top:24px;padding:10px 18px;border:2px solid var(--gold);border-radius:999px;color:var(--gold);font-weight:bold}
+.go{display:inline-block;margin:14px 6px 0;padding:12px 22px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:bold;text-decoration:none}
+.go:hover{background:#f3d585}
 main{max-width:44em;margin:0 auto;padding:32px 20px}
 .shots{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:8px 0 28px}
 .shots img{width:min(30%,200px);height:auto;border-radius:14px;box-shadow:0 4px 16px #0003}
 h2{font-size:22px;margin:28px 0 6px}
 ul{padding-left:1.2em}
+.book{background:var(--night);color:#f6efe0;margin-top:24px;padding:56px 20px}
+.book>div{display:grid;grid-template-columns:1.15fr 1fr;gap:24px 52px;align-items:center;max-width:1040px;margin:0 auto}
+.book figure{margin:0;text-align:center;font-size:15px;color:#d5ccb9}
+.book img{display:block;width:100%;height:auto;margin-bottom:16px;border-radius:3px;transform:rotate(-1.6deg);box-shadow:0 2px 0 #fff3,0 18px 40px #0009;transition:transform .25s}
+.book figure a:hover img{transform:none}
+.book h2{margin:0 0 8px;font-size:30px;line-height:1.15;color:var(--gold)}
+.book p{margin:0 0 20px}
+.book label{display:block;font-weight:bold}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.row input{flex:1 1 230px;min-width:0;font:inherit;padding:11px 14px;border:2px solid var(--paper);border-radius:10px;background:var(--paper);color:var(--ink)}
+.row button{flex:1 0 auto;font:inherit;font-weight:bold;padding:11px 20px;border:2px solid var(--gold);border-radius:10px;background:var(--gold);color:var(--ink);cursor:pointer}
+.row button:hover{background:#f3d585}
+.book .tick{display:flex;gap:12px;padding:16px 0;font-weight:normal;cursor:pointer}
+.tick input{flex:none;width:22px;height:22px;margin:3px 0 0;accent-color:var(--gold)}
+.book .small{margin:0;font-size:15px;color:#d5ccb9}
+.small a{white-space:nowrap}
+.nickname{position:absolute;left:-9999px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(max-width:820px){.book{padding:36px 20px 44px}.book>div{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.book img{transition:none}}
 footer{border-top:1px solid #0002;max-width:44em;margin:0 auto;padding:20px;font-size:15px;color:#5a5268}
 footer a{margin-right:18px}
 </style></head><body>
@@ -30,6 +53,7 @@ footer a{margin-right:18px}
 <h1>Earfall</h1>
 <p>Fantasy whodunnits. Work out where everybody stood. The culprit is the only one nobody heard.</p>
 <span class="soon">Coming soon to Google Play</span>
+<a class="go" href="#book">Tell me when the book is out</a>
 </header>
 <main>
 <div class="shots">
@@ -51,5 +75,21 @@ footer a{margin-right:18px}
 <li>Nudges first, full explanations if you want them</li>
 </ul>
 </main>
+<section class="book" id="book"><div>
+<figure>
+<a href="/book-pages-large.jpg"><img src="/book-pages.jpg" alt="Two pages of the book: a hedge map by moonlight, and six suspects beside a grid to pencil in" width="1120" height="725" loading="lazy">Puzzle 5, The Unlocked Hive. Open it large and try it.</a>
+</figure>
+<div>
+<h2>Rather use a pencil?</h2>
+<p>The puzzles are coming on paper too. Leave your email and we will write when you can buy the book.</p>
+<form method="post" action="/book-list">
+<label for="email">Your email</label>
+<div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required><button>Tell me when it is out</button></div>
+<label class="tick"><input type="checkbox" name="tester" value="yes"> I have an Android phone and would like to test the game before it comes out.</label>
+<div class="nickname" aria-hidden="true"><label>Leave this empty <input name="nickname" tabindex="-1" autocomplete="off"></label></div>
+<p class="small">Earfall Puzzles will write only about the book, and about testing if you tick the box. Leave the list whenever you like by writing to <a href="mailto:hello@earfallpuzzles.com">hello@earfallpuzzles.com</a>. <a href="/what-we-keep">What we keep</a></p>
+</form>
+</div>
+</div></section>
 <footer><a href="/privacy">Privacy policy</a><a href="mailto:support@earfallpuzzles.com">support@earfallpuzzles.com</a></footer>
 </body></html>
