@@ -3,17 +3,14 @@ name: Deploy the website
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 jobs:
-  deploy:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,12 +18,34 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Try the book list on a copy of the site
+        run: node check.mjs
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Deploy to earfallpuzzles.com
-        run: npx --yes wrangler@4.86.0 deploy
+        run: |
+          test -n "$LIST_PASSWORD" || { echo 'The repository secret LIST_PASSWORD is missing.'; exit 1; }
+          printf '{"LIST_PASSWORD":"%s"}' "$LIST_PASSWORD" > "$RUNNER_TEMP/secrets.json"
+          npx --yes wrangler@4.86.0 deploy --secrets-file "$RUNNER_TEMP/secrets.json"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LIST_PASSWORD: ${{ secrets.LIST_PASSWORD }}
       - name: Check the live site
         run: |
           curl -fsS https://earfallpuzzles.com/ | grep -q '<h1>Earfall</h1>'
+          curl -fsS https://earfallpuzzles.com/ | grep -q 'action="/book-list"'
           curl -fsS https://earfallpuzzles.com/privacy | grep -q 'Earfall privacy policy'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' https://earfallpuzzles.com/book-list/names)" = 401

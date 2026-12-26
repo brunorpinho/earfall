@@ -1,13 +1,21 @@
 // The website at earfallpuzzles.com: static files in site/, served by Cloudflare.
+// Only /book-list runs code: src/index.js keeps the emails of people who want the book.
 // Deployed by .github/workflows/deploy.yml on every push to main.
 {
   "name": "earfall-site",
-  "compatibility_date": "2026-11-01",
+  "main": "src/index.js",
+  // The newest date that wrangler 4.86.0 can also run in check.mjs. Raise both together.
+  "compatibility_date": "2026-05-03",
   "assets": {
     "directory": "./site",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Without this line a browser sending the form would get the 404 page.
+    "run_worker_first": ["/book-list", "/book-list/*"]
   },
+  "durable_objects": { "bindings": [{ "name": "BOOK_LIST", "class_name": "BookList" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BookList"] }],
   "routes": [
     { "pattern": "earfallpuzzles.com", "custom_domain": true },
     { "pattern": "www.earfallpuzzles.com", "custom_domain": true }
