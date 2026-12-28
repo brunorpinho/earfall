@@ -1,88 +1,116 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Earfall: Fantasy Whodunnits</title>
-<meta name="description" content="Earfall: Fantasy Whodunnits has 100 logic puzzles inspired by sudoku. Place suspects on a map to find who nobody heard. Phone game and puzzle book.">
+<title>Earfall: Fantasy Logic Puzzles</title>
+<meta name="description" content="100 logic puzzles inspired by sudoku. Place suspects on a map and find the one nobody heard. Coming as a book and an Android and Amazon Fire game.">
 <link rel="canonical" href="https://earfallpuzzles.com/">
 <link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#2b4470">
 <meta property="og:type" content="website"><meta property="og:url" content="https://earfallpuzzles.com/">
-<meta property="og:title" content="Earfall: Fantasy Whodunnits"><meta property="og:description" content="Work out where each suspect stood at midnight. Whoever nobody heard did it.">
+<meta property="og:title" content="Earfall: Fantasy Logic Puzzles"><meta property="og:description" content="Work out where each suspect stood at midnight. Whoever nobody heard did it.">
 <meta property="og:image" content="https://earfallpuzzles.com/banner.jpg">
-<style>
-:root{--ink:#2a2338;--paper:#fffdf6;--night:#24304f;--gold:#e8c46a}
-*{box-sizing:border-box}
-body{margin:0;font:18px/1.55 Georgia,serif;color:var(--ink);background:var(--paper)}
-a{color:inherit}
-header{background:var(--night);color:#f6efe0;text-align:center;padding:48px 20px 40px}
-html{scroll-behavior:smooth}
-header img{width:128px;height:128px;border-radius:28px;box-shadow:0 6px 24px #0006}
-h1{font-size:40px;line-height:1.1;margin:20px 0 8px}
-header p{margin:0 auto;max-width:28em;font-size:20px;color:#e9dfc8}
-.soon{display:inline-block;margin-top:24px;padding:10px 18px;border:2px solid var(--gold);border-radius:999px;color:var(--gold);font-weight:bold}
-.go{display:inline-block;margin:14px 6px 0;padding:12px 22px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:bold;text-decoration:none}
-.go:hover{background:#f3d585}
-main{max-width:44em;margin:0 auto;padding:32px 20px}
-.shots{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:8px 0 28px}
-.shots img{width:min(30%,200px);height:auto;border-radius:14px;box-shadow:0 4px 16px #0003}
-h2{font-size:22px;margin:28px 0 6px}
-ul{padding-left:1.2em}
-.book{background:var(--night);color:#f6efe0;margin-top:24px;padding:56px 20px}
-.book>div{display:grid;grid-template-columns:1.15fr 1fr;gap:24px 52px;align-items:center;max-width:1040px;margin:0 auto}
-.book figure{margin:0;text-align:center;font-size:15px;color:#d5ccb9}
-.book img{display:block;width:100%;height:auto;margin-bottom:16px;border-radius:3px;transform:rotate(-1.6deg);box-shadow:0 2px 0 #fff3,0 18px 40px #0009;transition:transform .25s}
-.book figure a:hover img{transform:none}
-.book h2{margin:0 0 8px;font-size:30px;line-height:1.15;color:var(--gold)}
-.book p{margin:0 0 20px}
-.book label{display:block;font-weight:bold}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-.row input{flex:1 1 230px;min-width:0;font:inherit;padding:11px 14px;border:2px solid var(--paper);border-radius:10px;background:var(--paper);color:var(--ink)}
-.row button{flex:1 0 auto;font:inherit;font-weight:bold;padding:11px 20px;border:2px solid var(--gold);border-radius:10px;background:var(--gold);color:var(--ink);cursor:pointer}
-.row button:hover{background:#f3d585}
-.book .tick{display:flex;gap:12px;padding:16px 0;font-weight:normal;cursor:pointer}
-.tick input{flex:none;width:22px;height:22px;margin:3px 0 0;accent-color:var(--gold)}
-.book .small{margin:0;font-size:15px;color:#d5ccb9}
-.small a{white-space:nowrap}
-.nickname{position:absolute;left:-9999px}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-@media(max-width:820px){.book{padding:36px 20px 44px}.book>div{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.book img{transition:none}}
-footer{border-top:1px solid #0002;max-width:44em;margin:0 auto;padding:20px;font-size:15px;color:#5a5268}
-footer a{margin-right:18px}
-</style></head><body>
-<header>
-<img src="/icon.png" alt="Earfall icon" width="128" height="128">
-<h1>Earfall</h1>
-<p>100 logic whodunnits inspired by sudoku. Place each suspect on a map to catch the person nobody heard.</p>
-<span class="soon">Coming soon to Google Play</span>
-<a class="go" href="#book">Tell me when the book is out</a>
+<link rel="preload" href="/fonts/alegreya-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head><body>
+
+<header class="hero night">
+<nav aria-label="On this page"><a href="#book">The book</a><a href="#game">The game</a><a href="#desk">The sales desk</a></nav>
+<div class="words">
+<h1><img src="/pictures/title-name.webp" alt="Earfall" width="1056" height="390"></h1>
+<p class="tag">Nobody saw anybody. Everybody was heard. Except one.</p>
+<p class="idea">Logic puzzles inspired by sudoku</p>
+<a class="sign" href="#desk">Go to the sales desk</a>
+<p class="for">For readers, shops and publishers.</p>
+</div>
+<div class="castle">
+<img src="/pictures/castle-1200.webp" srcset="/pictures/castle-1200.webp 1200w, /pictures/castle-1800.webp 1800w, /pictures/castle-2448.webp 2448w" sizes="(min-width:900px) min(82vw,1180px), max(640px,min(165vw,1000px))" width="2448" height="1493" fetchpriority="high" alt="A castle at midnight. The people at its lit windows all look the wrong way while a thief with a lantern crosses the roof. Only the cat watches him.">
+<span class="board" aria-hidden="true">100 puzzles</span>
+</div>
 </header>
+
 <main>
-<div class="shots">
-<img src="/shot-1-map.jpg" alt="The map of the kingdom" width="540" height="960" loading="lazy">
-<img src="/shot-2-forest.jpg" alt="A puzzle in the wood" width="540" height="960" loading="lazy">
-<img src="/shot-3-city.jpg" alt="A puzzle in the city" width="540" height="960" loading="lazy">
-</div>
-<p>The crimes happen at midnight in a badly run kingdom. Somebody turned the mayor into a frog, or knitted a hat for a sleeping mammoth. You get a map of the scene and one sentence from each suspect.</p>
-<p>Every puzzle has one solution that you can work out by reasoning. Nothing is timed, and you never have to guess.</p>
-<h2>How you catch the culprit</h2>
-<p>People see along rows and columns until a wall or solid object blocks the view, and no two suspects could see each other. Using that rule and one sentence from each suspect, you work out which square everyone stood on.</p>
-<p>Anyone in the eight squares around you could hear you, even through a wall. If somebody heard you, you have an alibi. Once you place everyone, one person was heard by nobody, and they did it.</p>
-<p>Later places bring in rules of their own, like fog or screaming gulls, while trolls hear nobody and elves hear further. In harder puzzles, the culprit lies.</p>
-</main>
-<section class="book" id="book"><div>
-<figure>
-<a href="/book-pages-large.jpg"><img src="/book-pages.jpg" alt="Two pages of the book, each with one puzzle: a hedge map with white squares to write in, and the suspects below it" width="1120" height="725" loading="lazy">Puzzles 5 and 6. Open them large and try them.</a>
-</figure>
+<section class="paper">
+<p class="lead">Earfall is 100 puzzles about midnight crimes in a badly run kingdom, where somebody ate the pie or opened the royal beehive. From a map and one sentence per suspect, you deduce where everybody stood and find the culprit, the one nobody heard. A book and a game are coming.</p>
+
+<h2>How a puzzle works</h2>
+<p class="intro">There is nothing to add up, and you do not need to know anything about elves or trolls. The puzzles start easy and get very hard.</p>
+<ol class="rules">
+<li><img src="/pictures/rule-1.svg" alt="" width="256" height="156"><h3>Nobody saw anybody</h3><p>People look along rows and columns, until a wall or something solid stops them. No two people can see each other.</p></li>
+<li><img src="/pictures/rule-2.svg" alt="" width="256" height="156"><h3>Everybody was heard</h3><p>People hear the eight squares around them. Nothing stops sound, not even a wall. Being heard is an alibi.</p></li>
+<li><img src="/pictures/rule-3.svg" alt="" width="256" height="156"><h3>Except one</h3><p>One person has no alibi, because nobody was within earshot. That is your culprit.</p></li>
+</ol>
+</section>
+
+<section class="night book" id="book">
+<figure class="cover"><img src="/pictures/cover.webp" alt="The cover of the book: a baker, a wizard, a smith, an archer and a frog in a top hat, each on a tile of a board in front of the night sky. The thief leaves by the last tile." width="900" height="1165" loading="lazy"></figure>
 <div>
-<h2>Rather use a pencil?</h2>
-<p>The puzzles are coming on paper too. Leave your email and we will write when you can buy the book.</p>
-<form method="post" action="/book-list">
-<label for="email">Your email</label>
-<div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required><button>Tell me when it is out</button></div>
-<label class="tick"><input type="checkbox" name="tester" value="yes"> I have an Android phone and would like to test the game before it comes out.</label>
-<div class="nickname" aria-hidden="true"><label>Leave this empty <input name="nickname" tabindex="-1" autocomplete="off"></label></div>
-<p class="small">Earfall Puzzles will write only about the book, and about testing if you tick the box. Leave the list whenever you like by writing to <a href="mailto:hello@earfallpuzzles.com">hello@earfallpuzzles.com</a>. <a href="/what-we-keep">What we keep</a></p>
-</form>
+<h2>The book</h2>
+<p>Work straight on the maps with a pencil, crossing off squares and taking notes once the culprit starts lying. Every crime has one solution you reach by reasoning, without guessing.</p>
+<ul class="facts">
+<li>Full-colour paperback, 8.5×11&nbsp;in (21.6×28&nbsp;cm), over 200 pages.</li>
+<li>100 puzzles in English, five levels from easy to very hard.</li>
+<li>Hints in small steps at the back, every solution explained.</li>
+</ul>
+<p class="status">Not on sale yet, with no date or price set. Shops, distributors and publishers are welcome to write.</p>
+<a class="sign" href="#desk">Write to the sales desk</a>
 </div>
-</div></section>
-<footer><a href="/privacy">Privacy policy</a><a href="mailto:support@earfallpuzzles.com">support@earfallpuzzles.com</a></footer>
+<figure class="pages"><a href="/pictures/pages-large.webp"><img src="/pictures/pages.webp" alt="Two open pages of the book, each with a map to write on, the suspects and what they say" width="1500" height="971" loading="lazy"></a>
+<figcaption>Puzzles 5 and 6. Click or tap a page to open it large and try one.</figcaption></figure>
+</section>
+
+<section class="paper" id="game">
+<div class="two">
+<div>
+<h2>The game</h2>
+<p>You get the same puzzles across five levels and ten places, most with a local rule. In the marsh fog nobody sees past two squares, and anybody beside a screaming gull hears nobody. Hints give away a little at a time, with no timer.</p>
+<ul class="facts">
+<li>Android phones, tablets and TV. Amazon Fire tablets and TV.</li>
+<li>19 puzzles free. One purchase of US$4.99 opens the other 81.</li>
+<li>In English, Portuguese and Spanish.</li>
+<li>Works offline, ad-free, without an account or subscription.</li>
+</ul>
+<p class="status">Not out yet. Coming to Google Play and the Amazon Appstore. <a href="#desk">Tell me when it is out</a></p>
+</div>
+<figure class="tv"><img src="/pictures/screen-tv.webp" alt="A puzzle on a TV: the map fills the left side, the suspects and their clues are on the right" width="1440" height="810" loading="lazy">
+<figcaption>Play with a remote, keyboard or controller on Android TV and Fire TV.</figcaption></figure>
+</div>
+<ul class="screens" tabindex="0" aria-label="Pictures of the game">
+<li><figure><img src="/pictures/screen-kingdom.webp" alt="A drawn map of the kingdom with its ten places" width="640" height="1138" loading="lazy"><figcaption><b>The Kingdom</b>Badly run, but very pretty.</figcaption></figure></li>
+<li><figure><img src="/pictures/screen-hedge.webp" alt="A puzzle in the wood, with two of five suspects placed" width="640" height="1138" loading="lazy"><figcaption><b>The Hedge with a Haircut</b>The great hedge of Thistlewood took ninety years to grow. By morning it was a duck. The gardeners are furious. The ducks are deeply moved.</figcaption></figure></li>
+<li><figure><img src="/pictures/screen-moustache.webp" alt="A puzzle in the city, with three of six suspects placed" width="640" height="1138" loading="lazy"><figcaption><b>The Moustache</b>The statue of King Osric the Clean-Shaven woke up this morning with a moustache. It is a very good moustache. That is not the point.</figcaption></figure></li>
+<li><figure><img src="/pictures/screen-fog.webp" alt="A puzzle in the marsh, with three of six suspects placed" width="640" height="1138" loading="lazy"><figcaption><b>Fog in a Bottle</b>The fog comes in at nine and goes out at six. At midnight somebody put a cork in it. One bottle is full, and the marsh has not noticed.</figcaption></figure></li>
+<li><figure><img src="/pictures/screen-egg.webp" alt="A puzzle in the ice caves, with three of seven suspects placed" width="640" height="1138" loading="lazy"><figcaption><b>The Warm Egg</b>The dragon egg of Frostmaw must be kept cold. At midnight two people felt sorry for it and tucked it in with a blanket. It has started to hum.</figcaption></figure></li>
+</ul>
+</section>
+
+<section class="night desk" id="desk">
+<img class="troll" src="/pictures/troll.webp" alt="Mossgut the troll leans on the counter with folded arms and looks bored. A mushroom grows on his head." width="544" height="536" loading="lazy">
+<h2 class="counter">The sales desk</h2>
+<form class="form" method="post" action="/desk">
+<p>If a shop needs stock, a publisher wants a thousand or you only want one copy, ask here. Mossgut is a troll and hears nobody, so write it down. We read every note at Earfall Puzzles in Canada and reply by email.</p>
+<fieldset><legend>What are you writing about?</legend>
+<label class="tick"><input type="checkbox" name="wants" value="book">Tell me when I can buy a copy of the book</label>
+<label class="tick"><input type="checkbox" name="wants" value="game">Tell me when the game is out</label>
+<label class="tick"><input type="checkbox" name="wants" value="shop">Copies for a shop, school or library</label>
+<label class="tick"><input type="checkbox" name="wants" value="rights">Publishing, translation or licensing</label>
+<label class="tick"><input type="checkbox" name="wants" value="other">Something else</label>
+</fieldset>
+<label for="email">Your email address</label>
+<input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
+<label for="message">Your message (optional)</label>
+<p class="hint" id="hint">For shops and publishers, say how many copies, which country and what you have in mind.</p>
+<textarea id="message" name="message" maxlength="4000" aria-describedby="hint"></textarea>
+<div class="nickname" aria-hidden="true"><label>Leave this empty <input name="nickname" tabindex="-1" autocomplete="off"></label></div>
+<button class="sign">Send to the desk</button>
+<p class="small">We use your email address only to answer you and to write when what you asked for is out. We do not sell it or pass it on. <a href="/what-we-keep">Privacy and your messages</a></p>
+<p class="direct">Or skip the form and write to <a href="mailto:hello@earfallpuzzles.com">hello@earfallpuzzles.com</a></p>
+</form>
+</section>
+</main>
+
+<footer>
+<p>Earfall Puzzles, Canada</p>
+<div><a href="/what-we-keep">Privacy and your messages</a>
+<a href="/privacy">Privacy policy of the game</a>
+<a href="mailto:support@earfallpuzzles.com">support@earfallpuzzles.com</a></div>
+</footer>
 </body></html>

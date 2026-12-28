@@ -1,15 +1,16 @@
-// Runs a copy of the site on this computer and tries the book list: node check.mjs
-// It never touches the real list.
+// Runs a copy of the site on this computer and tries the sales desk: node check.mjs
+// It never touches the real messages, and its emails end up in a file.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const PORT = 8000 + Math.floor(Math.random() * 1000), PASSWORD = 'only-for-this-check';
-const state = mkdtempSync(path.join(tmpdir(), 'book-list-'));
-const site = spawn('npx', ['--yes', 'wrangler@4.86.0', 'dev', '--port', PORT, '--inspector-port', PORT + 1000, '--persist-to', state, '--var', `LIST_PASSWORD:${PASSWORD}`, '--show-interactive-dev-session=false'], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+const PORT = 8000 + Math.floor(Math.random() * 1000), PASSWORD = 'only-for-this-check', INBOX = 'inbox@example.org';
+const state = mkdtempSync(path.join(tmpdir(), 'desk-'));
+const site = spawn('npx', ['--yes', 'wrangler@4.86.0', 'dev', '--port', PORT, '--inspector-port', PORT + 1000, '--persist-to', state, '--var', `LIST_PASSWORD:${PASSWORD}`, '--var', `DESK_EMAIL:${INBOX}`, '--show-interactive-dev-session=false'], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = '', gone = false; site.on('exit', () => { gone = true; }); for (const s of [site.stdout, site.stderr]) s.on('data', d => { log += d; });
+const HERE = `http://127.0.0.1:${PORT}`, sleep = ms => new Promise(ok => setTimeout(ok, ms));
 
 // node:http instead of fetch, because a browser sends headers that fetch does not let us set
 const ask = (method, where, { form, headers = {} } = {}) => new Promise((ok, no) => {
@@ -19,78 +20,106 @@ const ask = (method, where, { form, headers = {} } = {}) => new Promise((ok, no)
   });
   r.on('error', no); r.end(body);
 });
-let from = 0; // every sign-up comes from another connection, unless the check says otherwise
+let from = 0; // every message comes from another connection, unless the check says otherwise
 const BROWSER = { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', Accept: 'text/html' };
-const join = (form, ip = `192.0.2.${++from}`) => ask('POST', '/book-list', { form, headers: { ...BROWSER, 'CF-Connecting-IP': ip } });
+const write = (form, ip = `192.0.2.${++from}`) => ask('POST', '/desk', { form, headers: { ...BROWSER, 'CF-Connecting-IP': ip } });
 const key = (password = PASSWORD) => ({ Authorization: `Basic ${Buffer.from(`me:${password}`).toString('base64')}` });
-const csv = async () => (await ask('GET', '/book-list/names.csv', { headers: key() })).text.trim().split('\r\n').slice(1);
+const messages = async () => JSON.parse((await ask('GET', '/desk/messages.json', { headers: key() })).text).messages;
+// the emails that would have been sent: to whom, about what, and the text
+const mails = () => [...log.matchAll(/To: (.*)\nSubject: (.*)\n(?:.*\n)*?Text: (.*\.txt)/g)].map(([, to, subject, file]) => ({ to, subject, text: readFileSync(file, 'utf8') }));
+const mailed = async n => { for (let i = 0; i < 40 && mails().length < n; i++) await sleep(100); return mails(); };
 
 let bad = 0;
 const check = (what, good, seen = '') => { if (!good) bad++; console.log(good ? 'ok  ' : 'BAD ', what, good ? '' : seen); };
 
 try {
+  // every picture, letter and page that a page or the style asks for is there, and no picture is left over
+  const files = readdirSync('site').filter(f => /\.(html|css)$/.test(f)), wanted = new Set();
+  for (const f of files) for (const [, a, b] of readFileSync(`site/${f}`, 'utf8').matchAll(/(?:src|href|srcset)="([^"]+)"|url\((\/[^)]+)\)/g)) for (const w of (a ?? b).split(/, /)) if (/^\/[^/]/.test(w)) wanted.add(w.split(/[ #]/)[0]);
+  const missing = [...wanted].filter(w => !existsSync(`site${w}`) && !existsSync(`site${w}.html`));
+  check('every file that a page asks for is there', wanted.size > 30 && !missing.length, missing);
+  const spare = readdirSync('site/pictures').filter(p => !wanted.has(`/pictures/${p}`));
+  check('every picture is used', !spare.length, spare);
+
   for (let i = 0; ; i++) {
     if (await ask('GET', '/').then(a => a.status === 200, () => false)) break;
     if (gone || i > 160 || log.includes('failed to start')) throw new Error(`the site did not start:\n${log}`);
-    await new Promise(ok => setTimeout(ok, 250));
+    await sleep(250);
   }
 
   const home = await ask('GET', '/');
-  check('the home page has the form', home.text.includes('<form method="post" action="/book-list">'));
+  check('the home page has the form', home.text.includes('method="post" action="/desk"'));
+  check('and asks for nothing about testing', !/tester|test the/i.test(home.text));
   check('the home page may send it', /form-action 'self'/.test(home.headers['content-security-policy']), home.headers['content-security-policy']);
 
-  const first = await join({ email: ' Ada@Example.com ' });
-  check('joining leads to the thank-you page', first.status === 303 && first.to === '/on-the-list', first.status);
-  check('the thank-you page is there', (await ask('GET', '/on-the-list', { headers: BROWSER })).text.includes('You were heard'));
-  const before = await csv();
-  check('the address is on the list, tidied', before.length === 1 && /^ada@example\.com,\d{4}-.*,no$/.test(before[0]), before);
-  await join({ email: 'ADA@example.com', tester: 'yes' });
-  await join({ email: 'ada@example.com' });
-  const after = await csv();
-  check('joining again keeps one row, the first date and the offer to test', after.length === 1 && after[0] === before[0].replace(/no$/, 'yes'), after);
+  const words = 'Thirty copies for Leeds?\nSay "yes" & <b>smile</b> 🐸';
+  const first = await write([['email', ' Ada@Example.com '], ['wants', 'shop'], ['wants', 'book'], ['wants', 'the moon'], ['message', words.replace('\n', '\r\n')]]);
+  check('writing leads to the thank-you page', first.status === 303 && first.to === '/received', first.status);
+  check('the thank-you page is there', (await ask('GET', '/received', { headers: BROWSER })).text.includes('Received, thank you'));
+  const { wants } = JSON.parse((await ask('GET', '/desk/messages.json', { headers: key() })).text);
+  check('the choices have the same words on the page and in the emails', Object.entries(wants).every(([k, words]) => home.text.includes(`value="${k}">${words}</label>`)) && Object.keys(wants).length === home.text.split('name="wants"').length - 1, wants);
+  const [one] = await messages();
+  check('the message is kept as it was written', one.email === 'ada@example.com' && one.message === words && one.wants.join() === 'book,shop' && one.answered === null && !Number.isNaN(Date.parse(one.at)), one);
+  const [mail] = await mailed(1);
+  check('an email about it goes to our inbox', mail?.to === INBOX && mail.subject === 'Sales desk: the book, copies for a shop (ada@example.com)', mail);
+  check('with everything in it', mail?.text.includes(words) && mail.text.includes('- Copies for a shop, school or library') && mail.text.includes('https://earfallpuzzles.com/desk/messages'), mail);
+  await write({ email: 'bob@example.com' });
+  check('an address alone is enough', (await messages())[0].email === 'bob@example.com' && (await mailed(2))[1]?.text.includes('(no message)'));
 
-  for (const email of ['', 'ada', 'ada@example', 'a b@example.com', '=1+1@example.com', '-ada@example.com', '<b>@example.com', '"ada"@example.com', 'ada@example.com,eve@example.com', `${'a'.repeat(250)}@example.com`]) {
-    const a = await join({ email });
-    check(`refused: ${JSON.stringify(email).slice(0, 40)}`, a.status === 400 && a.text.includes('We did not catch that'), a.status);
+  for (const email of ['', 'ada', 'ada@example', 'a b@example.com', '=1+1@example.com', '-ada@example.com', '<b>@example.com', '"ada"@example.com', 'ada@example.com,eve@example.com', 'ada@example.com\r\nBcc: eve@example.com', `${'a'.repeat(250)}@example.com`]) {
+    const a = await write({ email, message: 'hello' });
+    check(`refused: ${JSON.stringify(email).slice(0, 44)}`, a.status === 400 && a.text.includes('Check your email address'), a.status);
   }
-  const robot = await join({ email: 'robot@example.com', nickname: 'Robby' });
-  check('a robot is thanked and not saved', robot.status === 303 && (await csv()).length === 1);
-  await join({ email: "o'neil+puzzles@sub.example.co.uk" });
-  check('unusual but real addresses are fine', (await csv())[0].startsWith("o'neil+puzzles@sub.example.co.uk,"), await csv());
+  const robot = await write({ email: 'robot@example.com', nickname: 'Robby' });
+  check('a robot is thanked and not kept', robot.status === 303 && (await messages()).length === 2);
+  await write({ email: "o'neil+puzzles@sub.example.co.uk", message: 'x'.repeat(9000) });
+  check('unusual but real addresses are fine, and a very long message is cut', (await messages())[0].email === "o'neil+puzzles@sub.example.co.uk" && (await messages())[0].message.length === 4000);
 
   for (const [who, headers] of [['nobody', {}], ['a wrong password', key('guess')], ['an empty password', key('')], ['nonsense', { Authorization: 'Basic %%%' }]]) {
-    for (const where of ['/book-list/names', '/book-list/names.csv']) {
+    for (const where of ['/desk/messages', '/desk/messages.json']) {
       const a = await ask('GET', where, { headers: { ...BROWSER, ...headers } });
       check(`${where} is closed to ${who}`, a.status === 401 && !a.text.includes('example.com'), a.status);
     }
   }
-  const names = await ask('GET', '/book-list/names', { headers: { ...BROWSER, ...key() } });
-  check('the owner sees the list', names.status === 200 && names.text.includes('ada@example.com') && names.text.includes('2 waiting for the book. 1 offered to test'), names.status);
-  check('and it is never kept by the browser', names.headers['cache-control'] === 'no-store');
+  const behind = await ask('GET', '/desk/messages', { headers: { ...BROWSER, ...key() } });
+  check('the owner sees the messages', behind.status === 200 && behind.text.includes('ada@example.com') && behind.text.includes('3 waiting, 0 answered'), behind.status);
+  check('nothing that somebody wrote can act on that page', behind.text.includes('&#60;b&#62;smile&#60;/b&#62;') && !behind.text.includes('<b>smile'));
+  check('and the browser never keeps it', behind.headers['cache-control'] === 'no-store');
 
-  const take = headers => ask('POST', '/book-list/remove', { form: { email: 'ada@example.com' }, headers: { ...BROWSER, ...headers } });
-  check('nobody else can remove a name', (await take({ Origin: `http://127.0.0.1:${PORT}` })).status === 401);
-  check('another site cannot use the owner to remove a name', (await take({ ...key(), Origin: 'https://example.org' })).status === 403 && (await csv()).length === 2);
-  check('the owner can', (await take({ ...key(), Origin: `http://127.0.0.1:${PORT}` })).status === 303 && (await csv()).length === 1);
+  const press = (what, form, headers) => ask('POST', `/desk/${what}`, { form: { id: one.id, ...form }, headers: { ...BROWSER, ...headers } });
+  check('nobody else can press its buttons', (await press('remove', {}, { Origin: HERE })).status === 401);
+  check('another site cannot use the owner to press them', (await press('remove', {}, { ...key(), Origin: 'https://example.org' })).status === 403 && (await messages()).length === 3);
+  await press('answered', {}, { ...key(), Origin: HERE });
+  check('the owner marks one as answered', (await messages()).find(m => m.id === one.id).answered !== null);
+  await press('answered', { answered: 'no' }, { ...key(), Origin: HERE });
+  check('and takes it back', (await messages()).find(m => m.id === one.id).answered === null);
+  await press('answered', {}, key());
+  check('an agent can do it too, without a browser', (await messages()).find(m => m.id === one.id).answered !== null);
+  check('the owner deletes one', (await press('remove', {}, { ...key(), Origin: HERE })).status === 303 && !(await messages()).some(m => m.id === one.id));
 
-  const many = []; for (let i = 0; i < 6; i++) many.push((await join({ email: `n${i}@example.com` }, '198.51.100.7')).status);
-  check('the sixth sign-up in a minute from one connection waits', many.join() === '303,303,303,303,303,429', many.join());
+  const many = []; for (let i = 0; i < 6; i++) many.push((await write({ email: `n${i}@example.com` }, '198.51.100.7')).status);
+  check('the sixth message in a minute from one connection waits', many.join() === '303,303,303,303,303,429', many.join());
+  while ((await messages()).length < 45) await write({ email: 'crowd@example.com' });
+  const all = await mailed(41), last = all.at(-1);
+  check('a flood is kept, but stops filling the inbox', all.length === 41 && last.text.includes('the desk stops sending them for now'), all.length); // 40 in a day, and the one that was deleted
 
-  const visit = await ask('GET', '/book-list', { headers: BROWSER });
-  check('opening /book-list leads to the box', visit.status === 303 && visit.to === '/#book');
-  for (const headers of [BROWSER, {}]) for (const where of ['/nowhere', '/book-lists']) {
+  const visit = await ask('GET', '/desk', { headers: BROWSER });
+  check('opening /desk leads to the desk', visit.status === 303 && visit.to === '/#desk');
+  const old = await ask('GET', '/book-list/names', { headers: BROWSER });
+  check('the address of the old list leads to the messages', old.status === 302 && old.to === '/desk/messages', old.to);
+  for (const headers of [BROWSER, {}]) for (const where of ['/nowhere', '/desks']) {
     const a = await ask('GET', where, { headers });
     check(`${where} is still the 404 page`, a.status === 404 && a.text.includes('Nobody was standing here'), a.status);
   }
-  for (const [where, words] of [['/privacy', 'Earfall privacy policy'], ['/what-we-keep', 'The book list: what we keep']]) {
+  for (const [where, words] of [['/privacy', 'Earfall privacy policy'], ['/what-we-keep', '<h1>What we keep</h1>']]) {
     const a = await ask('GET', where, { headers: BROWSER });
     check(`${where} opens`, a.status === 200 && a.text.includes(words), a.status);
   }
 } catch (error) {
-  bad++; console.log('BAD ', error.message);
+  bad++; console.log('BAD ', error.stack);
 } finally {
   try { process.kill(-site.pid, 'SIGTERM'); } catch {}
-  await new Promise(ok => setTimeout(ok, 500));
+  await sleep(500);
   rmSync(state, { recursive: true, force: true });
 }
 console.log(bad ? `\n${bad} went wrong` : '\nEverything works');
