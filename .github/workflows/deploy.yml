@@ -38,6 +38,7 @@ jobs:
         run: |
           test -n "$LIST_PASSWORD" || { echo 'The repository secret LIST_PASSWORD is missing.'; exit 1; }
           npx --yes wrangler@4.86.0 secret list --name earfall-site | grep -q '"DESK_EMAIL"' || { echo 'The site does not know where to send the messages. See "The sales desk" in the README.'; exit 1; }
+          npx --yes wrangler@4.86.0 secret list --name earfall-site | grep -q '"TURNSTILE_SECRET_KEY"' || { echo 'The site is missing TURNSTILE_SECRET_KEY. See "The sales desk" in the README.'; exit 1; }
           printf '{"LIST_PASSWORD":"%s"}' "$LIST_PASSWORD" > "$RUNNER_TEMP/secrets.json"
           npx --yes wrangler@4.86.0 deploy --secrets-file "$RUNNER_TEMP/secrets.json"
         env:
@@ -47,6 +48,8 @@ jobs:
       - name: Check the live site
         run: |
           curl -fsS https://earfallpuzzles.com/ | grep -q 'action="/desk"'
+          curl -fsS https://earfallpuzzles.com/ | grep -q 'class="cf-turnstile"'
           curl -fsS -o /dev/null https://earfallpuzzles.com/pictures/troll.webp
           curl -fsS https://earfallpuzzles.com/privacy | grep -q 'Earfall privacy policy'
           test "$(curl -sS -o /dev/null -w '%{http_code}' https://earfallpuzzles.com/desk/messages)" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -d 'email=test@example.com' https://earfallpuzzles.com/desk)" = 403
