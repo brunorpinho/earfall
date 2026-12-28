@@ -1,0 +1,135 @@
+/* The website of Earfall. Paper, frames, the red sign and the letters are those of the game, see pictures.py. */
+@font-face{font-family:Grenze;font-weight:700;font-display:swap;src:url(/fonts/grenze-gotisch-latin-700-normal.woff2)}
+@font-face{font-family:Alegreya;font-weight:500;font-display:swap;src:url(/fonts/alegreya-latin-500-normal.woff2)}
+@font-face{font-family:Alegreya;font-weight:500;font-style:italic;font-display:swap;src:url(/fonts/alegreya-latin-500-italic.woff2)}
+@font-face{font-family:Alegreya;font-weight:700;font-display:swap;src:url(/fonts/alegreya-latin-700-normal.woff2)}
+:root{--ink:#2a2130;--paper:#f6ecd4;--night:#2b4470;--cream:#fdf3d0;--gold:#f5cd6b;--red:#a93527;--edge:max(20px,calc(50vw - 590px))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:500 20px/1.45 Alegreya,Georgia,serif;font-variant-numeric:lining-nums;color:var(--ink);background:var(--night);overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:3px}
+h1,h2,p,ul,figure,fieldset{margin:0;padding:0}
+h1,h2{font:700 44px/1.05 Grenze,Georgia,serif;text-wrap:balance}
+p,li,figcaption{text-wrap:pretty}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--gold);border-radius:4px}
+
+.night{position:relative;color:var(--cream);background:var(--night) url(/pictures/night.webp) 50% 0/max(100%,900px) auto}
+main>.night{background-image:linear-gradient(#16284d78,#16284d78),url(/pictures/night.webp);background-size:auto,max(100%,900px) auto}
+.paper{position:relative;z-index:1;padding:26px var(--edge) 34px;background:var(--paper) url(/pictures/paper.webp) 0 0/280px}
+.paper::before,.paper::after{content:"";position:absolute;left:0;right:0;top:-20px;height:48px;z-index:-1;background:url(/pictures/paper-torn.webp) 0 0/600px 48px repeat-x}
+.paper::after{top:auto;bottom:-20px;transform:scaleY(-1);background-position:-220px 0}
+
+/* the red sign of the main screen */
+.sign{display:inline-grid;place-items:center;min-height:62px;border:solid transparent;border-width:0 31px 0 16px;border-image:url(/pictures/title-sign.webp) 0 116 0 60 fill/0 32px 0 17px stretch;background:linear-gradient(#bf4a38,#bf4a38) 17px 50%/calc(100% - 48px) calc(100% - 22px) no-repeat border-box;color:#fcefd0;font:700 24px/1 Alegreya,serif;text-decoration:none;white-space:nowrap;padding:0 8px 4px 10px;cursor:pointer;transition:transform .15s}
+.sign:hover{transform:translateX(5px)}
+
+.for{margin-top:8px;font-size:19px}
+
+/* the castle at midnight */
+.hero{overflow:clip;text-align:center;padding-top:22px}
+.hero nav{display:none}
+.hero h1 img{width:min(74vw,330px);margin:auto}
+.tag{max-width:21em;margin:2px auto 0;padding:0 20px;font-size:21px;line-height:1.28;text-wrap:balance}
+.idea{color:var(--gold);font-weight:700;margin:3px 0 12px}
+.castle{position:relative;width:clamp(640px,165vw,1000px);margin:10px 0 0 50%;transform:translateX(-50%);container-type:inline-size}
+.castle img{width:100%}
+.castle::before,.castle::after{content:"";position:absolute;bottom:0;width:100vw;height:46.42%;background:url(/pictures/wood.webp) -19.730cqw 100%/auto 100% repeat-x}
+/* next to the picture the piece that leads to it, and the endless wood only beyond that, or its firs would show through the sky */
+.castle::before{right:calc(100% - .5px);padding-right:calc(25.286cqw - 1px);background:url(/pictures/wood-left.webp) 100% 100%/auto 100% no-repeat padding-box,url(/pictures/wood.webp) 100% 100%/auto 100% repeat-x content-box}
+.castle::after{left:calc(100% - .5px)}
+.board{position:absolute;left:37.1%;top:80.5%;transform:translate(-50%,-54%);color:var(--ink);font:700 2.2cqw/1 Grenze,serif;font-variant-numeric:lining-nums;white-space:nowrap}
+
+/* what it is */
+.lead{max-width:30em;margin:14px auto 6px;font-size:23px;line-height:1.42}
+.paper h2{margin-bottom:18px}
+
+/* the game */
+.two{display:grid;gap:30px;margin-bottom:30px}
+.facts{list-style:none;margin:16px 0}
+.facts li{position:relative;padding:3px 0 3px 26px}
+.facts li::before{content:"";position:absolute;left:3px;top:.62em;width:11px;height:11px;background:var(--red);border-radius:3px 5px 4px 6px;transform:rotate(12deg)}
+.status{text-wrap:balance;margin:0 0 18px;font-weight:700;color:var(--red)}
+figcaption{font-size:18px;line-height:1.35;margin-top:12px}
+.tv img{border:9px solid #1b1722;border-bottom-width:13px;border-radius:12px;box-shadow:0 3px 0 #0003,0 16px 34px #2a213055}
+.screens{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:min(66vw,250px);gap:18px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--edge);margin:0 calc(-1*var(--edge));padding:6px var(--edge) 22px}
+.screens li{scroll-snap-align:start}
+.screens img{border:3px solid var(--ink);border-radius:16px;box-shadow:0 10px 24px #2a213040}
+.screens b{display:block;font:700 23px/1.1 Grenze,serif;margin-bottom:3px}
+
+/* the book */
+.book{padding:54px var(--edge) 64px;display:grid;gap:34px}
+.book h2{color:var(--gold);margin-bottom:12px}
+.book .facts li::before{background:var(--gold)}
+.cover img{width:min(76vw,360px);margin:auto;border-radius:2px 5px 5px 2px;transform:rotate(-2.5deg);box-shadow:inset 6px 0 8px #0003,0 2px 0 #cbbd9a,0 4px 0 #a99a78,0 24px 46px #0a1024cc}
+.pages img{border-radius:3px;box-shadow:0 2px 0 #cbbd9a,0 22px 44px #0a1024b3}
+.book .status{color:var(--gold)}
+
+/* the sales desk */
+.desk{padding:44px 14px 0}
+.troll{width:min(56vw,272px);margin:0 auto -9px}
+.counter{position:relative;width:min(100%,760px);margin:0 auto;display:grid;place-items:center;height:clamp(76px,19vw,122px);border:solid transparent;border-width:0 34px;border-image:url(/pictures/counter.webp) 0 90 0 90 fill/0 clamp(38px,9vw,64px) stretch;color:var(--ink);font-size:clamp(34px,9.5vw,56px);padding-bottom:4px;filter:drop-shadow(0 7px 5px #2a213055);z-index:2}
+.form{position:relative;z-index:1;width:min(94%,690px);margin:-14px auto 0;padding:28px 16px 26px;border:12px solid transparent;border-image:url(/pictures/frame.webp) 30 fill/12px stretch;background:linear-gradient(#f6ebcf,#f6ebcf) 50% 50%/calc(100% - 16px) calc(100% - 16px) no-repeat border-box;color:var(--ink)}
+fieldset{border:0;margin:20px 0 18px}
+legend,.form>label{display:block;padding:0;font-weight:700;font-size:21px}
+.tick{-webkit-tap-highlight-color:transparent;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:9px 0;cursor:pointer;line-height:1.2}
+.tick input{appearance:none;width:28px;height:28px;margin:-3px 0 -1px;border:2.5px solid var(--ink);border-radius:5px 7px 4px 8px;background:#fffaf0;display:grid;place-items:center;cursor:pointer}
+.tick input::before{content:"";width:8px;height:16px;margin-top:-5px;border:solid var(--red);border-width:0 5px 5px 0;transform:rotate(42deg) scale(0);transition:transform .12s}
+.tick input:checked::before{transform:rotate(42deg) scale(1)}
+.hint{font-size:17px;line-height:1.3;margin-bottom:6px}
+.form input[type=email],textarea{display:block;width:100%;font:inherit;color:inherit;padding:10px 12px;margin:6px 0 20px;border:2.5px solid var(--ink);border-radius:6px 9px 5px 10px;background:#fffaf0}
+textarea{min-height:7.2em;resize:vertical}
+.small{font-size:17px;line-height:1.35;margin-top:16px}
+.direct{margin-top:14px;font-weight:700}
+.nickname{position:absolute;left:-9999px}
+
+footer{position:relative;display:grid;align-content:end;min-height:420px;margin-top:-242px;padding:300px 20px 26px;text-align:center;font-size:18px;color:var(--cream);background:radial-gradient(closest-side,#2c4248 45%,#2c424800) 50% calc(100% + 60px)/min(1080px,150vw) 260px no-repeat,url(/pictures/wood.webp) calc(50% + 130px) 100%/auto 420px repeat-x}
+footer p,footer div{text-shadow:0 1px 3px #14222a,0 0 9px #14222a}
+footer a{display:inline-block;margin:4px 9px}
+
+/* a page with only a note on the desk */
+.alone{min-height:100vh;padding-bottom:210px;background:url(/pictures/wood.webp) calc(50% + 80px) 100%/auto 260px repeat-x,url(/pictures/night.webp) 50% 0/max(100%,900px) auto}
+.alone .counter{font-size:clamp(25px,6.4vw,46px)}
+.alone p+p{margin-top:14px}
+
+/* pages to read: what we keep, and the messages behind the desk */
+.plain{background:var(--paper) url(/pictures/paper.webp) 0 0/280px}
+.plain main{max-width:36em;margin:0 auto;padding:34px 20px 60px}
+.plain h1{font-size:46px;margin-bottom:10px}
+.plain h2{font-size:29px;margin:26px 0 4px}
+article{margin-top:22px;padding:14px 16px 16px;border:12px solid transparent;border-image:url(/pictures/frame.webp) 30 fill/12px stretch;overflow-wrap:anywhere}
+article.done{opacity:.6}
+article p+p,article div{margin-top:10px}
+article div{display:flex;gap:10px}
+.said{white-space:pre-wrap;font-style:italic}
+article button{font:700 18px/1 Alegreya,serif;color:inherit;padding:11px 16px;border:2.5px solid var(--ink);border-radius:6px 9px 5px 10px;background:#fffaf0;cursor:pointer}
+
+@media (min-width:640px){
+.hero{margin-bottom:-28px}
+.tag{font-size:24px}.idea{font-size:22px}
+}
+@media (min-width:900px){
+body{font-size:21px}
+h2{font-size:56px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);text-align:left;padding:0;min-height:min(92vh,780px);align-items:end}
+.hero nav{display:flex;gap:30px;position:absolute;z-index:2;top:22px;right:var(--edge);font-weight:700}
+.hero nav a{text-decoration:none}.hero nav a:hover{text-decoration:underline}
+.words{position:absolute;z-index:2;left:var(--edge);top:clamp(52px,9vh,110px);width:clamp(320px,36vw,480px)}
+.hero h1 img{width:min(100%,420px);margin:0 0 0 -19px}
+.tag{padding:0;margin:6px 0 0;font-size:clamp(22px,2.1vw,27px)}.idea{margin:8px 0 22px;font-size:clamp(20px,1.8vw,23px)}
+.for{font-size:20px;text-shadow:0 1px 4px #1c2f55,0 0 10px #1c2f55}
+.hero .sign{margin-left:-7px;min-height:76px;font-size:28px;border-width:0 38px 0 20px;border-image-width:0 40px 0 21px}
+.castle{width:clamp(720px,82vw,1180px);margin:58px 0 0 auto;right:calc(max(0px,50vw - 640px) - 10.5vw);transform:none}
+.paper{padding-top:44px;padding-bottom:56px}
+.lead{font-size:28px;max-width:33em;text-align:center;margin:18px auto 6px}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:56px;align-items:center;margin-bottom:44px}
+.screens{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);grid-auto-columns:auto;gap:24px;margin:0;padding:0;overflow:visible}
+.screens b{font-size:20.5px}
+.book{grid-template-columns:330px minmax(0,1fr);gap:44px 60px;padding-top:84px;padding-bottom:96px;align-items:center}
+.cover img{width:100%}
+.pages{grid-column:1/-1}
+.desk{padding-top:70px}
+.form{padding:34px 44px 34px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media (forced-colors:active){.tick input{appearance:auto}}

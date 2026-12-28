@@ -1,5 +1,5 @@
 // The website at earfallpuzzles.com: static files in site/, served by Cloudflare.
-// Only /book-list runs code: src/index.js keeps the emails of people who want the book.
+// Only /desk runs code: src/index.js keeps the messages to the sales desk and sends each one to our inbox.
 // Deployed by .github/workflows/deploy.yml on every push to main.
 {
   "name": "earfall-site",
@@ -12,10 +12,15 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // Without this line a browser sending the form would get the 404 page.
-    "run_worker_first": ["/book-list", "/book-list/*"]
+    "run_worker_first": ["/desk", "/desk/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "BOOK_LIST", "class_name": "BookList" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BookList"] }],
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["BookList"] },
+    { "tag": "v2", "renamed_classes": [{ "from": "BookList", "to": "Desk" }] }
+  ],
+  // Free, because it only ever writes to the secret DESK_EMAIL, an address that is verified under Email Routing at Cloudflare.
+  "send_email": [{ "name": "MAIL" }],
   "routes": [
     { "pattern": "earfallpuzzles.com", "custom_domain": true },
     { "pattern": "www.earfallpuzzles.com", "custom_domain": true }
