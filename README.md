@@ -4,7 +4,7 @@ The website of Earfall, the game and the book: [earfallpuzzles.com](https://earf
 
 - `site/` holds every file the website serves. `site/privacy.html` is a copy of `www/privacy.html` in the app repository: change it there first, then copy it here.
 - `site/icon.png`, `favicon.png`, `apple-touch-icon.png` and `banner.jpg` (the picture people see when they share a link) are copies of `art/website/` in the app repository. Change them there first too.
-- Every push to `main` deploys to Cloudflare (`.github/workflows/deploy.yml`). It needs the repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `LIST_PASSWORD` and `DESK_EMAIL`.
+- Every push to `main` deploys to Cloudflare (`.github/workflows/deploy.yml`). It needs the repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `LIST_PASSWORD`.
 - `privacy.html` at the top level only sends visitors of the old address, brunorpinho.github.io/earfall/privacy.html, to the new one.
 - The words are Gemini's, because the owner finds Claude's too easy to recognise. Send facts back to it instead of polishing here. The three rules and the stories under the screens are the game's own words.
 
@@ -24,7 +24,7 @@ This makes everything in `site/pictures/` again from the app repository, except 
 The form at the end of the home page. `src/index.js` keeps every message at Cloudflare, in a Durable Object, and sends it to our inbox as an email. Answering that email answers the buyer. Nothing personal is ever in this repository.
 
 - **See, tick off or delete messages:** https://earfallpuzzles.com/desk/messages. The browser asks for a user name (anything will do) and a password, which is the secret `LIST_PASSWORD`.
-- **Where the emails go:** to the secret `DESK_EMAIL`. It has to be a verified address under Email Routing at Cloudflare. Sending there is free.
+- **Where the emails go:** to the secret `DESK_EMAIL`. It is private, so it is only at Cloudflare and not in GitHub: `npx wrangler secret put DESK_EMAIL --name earfall-site` changes it, and a deploy leaves it alone. It has to be a verified address under Email Routing there. Sending to it is free.
 - **What people agreed to** is written under the form and in `site/what-we-keep.html`. Write to them only about what they asked for.
 - **Try it:** `node check.mjs` runs a copy of the site on your computer and tests the whole thing in a few seconds. GitHub does the same on every pull request and before every deploy.
 
