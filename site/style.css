@@ -82,6 +82,7 @@ textarea{min-height:7.2em;resize:vertical}
 .small{font-size:17px;line-height:1.35;margin-top:16px}
 .direct{margin-top:14px;font-weight:700}
 .nickname{position:absolute;left:-9999px}
+.cf-turnstile{margin:0 0 18px;max-width:100%;overflow-x:auto}
 
 footer{position:relative;display:grid;align-content:end;min-height:420px;margin-top:-242px;padding:300px 20px 26px;text-align:center;font-size:18px;color:var(--cream);background:radial-gradient(closest-side,#2c4248 45%,#2c424800) 50% calc(100% + 60px)/min(1080px,150vw) 260px no-repeat,url(/pictures/wood.webp) calc(50% + 130px) 100%/auto 420px repeat-x}
 footer p,footer div{text-shadow:0 1px 3px #14222a,0 0 9px #14222a}

@@ -11,6 +11,9 @@ import { DurableObject } from 'cloudflare:workers';
 
 const PER_MINUTE = 5; // messages from one connection
 const MAILS_PER_DAY = 40; // so that a robot cannot fill the inbox. Whatever comes after that is kept all the same.
+const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const TURNSTILE_ACTION = 'desk';
+const TURNSTILE_HOSTNAMES = 'earfallpuzzles.com,www.earfallpuzzles.com';
 const WANTS = {
   book: 'Tell me when I can buy a copy of the book',
   game: 'Tell me when the game is out',
@@ -78,16 +81,39 @@ const note = (status, title, text, more) => page(status, title, `<body><main cla
 
 const go = where => new Response(null, { status: 303, headers: { Location: where, 'Cache-Control': 'no-store' } });
 
+async function verifyTurnstile(token, ip, env) {
+  if (!env.TURNSTILE_SECRET_KEY) throw new Error('TURNSTILE_SECRET_KEY is missing');
+  const expectedHostnames = new Set((env.TURNSTILE_HOSTNAMES ?? TURNSTILE_HOSTNAMES).split(',').map(h => h.trim()).filter(Boolean));
+  if (!token || token.length > 2048 || expectedHostnames.size === 0) return false;
+  const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token });
+  if (ip) body.set('remoteip', ip);
+  const res = await fetch(env.TURNSTILE_VERIFY_URL ?? TURNSTILE_VERIFY, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    signal: AbortSignal.timeout(10_000),
+    body,
+  });
+  if (!res.ok) throw new Error(`Turnstile verify failed with ${res.status}`);
+  const data = await res.json();
+  return data.success === true && data.action === TURNSTILE_ACTION && expectedHostnames.has(data.hostname);
+}
+
 async function leave(request, env, ctx, desk) {
   const form = await request.formData().catch(() => new FormData());
   if (form.get('nickname')) return go('/received'); // people never see this field, so only robots fill it in
+  const ip = request.headers.get('CF-Connecting-IP');
+  const rawToken = form.get('cf-turnstile-response');
+  const token = typeof rawToken === 'string' ? rawToken.trim() : '';
+  if (!await verifyTurnstile(token, ip, env)) {
+    return note(403, 'Could not check you are human', '<p>The Cloudflare check did not go through, so nothing was sent. Please <a href="/#desk">go back and try again</a>, or write directly to <a href="mailto:hello@earfallpuzzles.com">hello@earfallpuzzles.com</a>.</p>');
+  }
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   if (email.length > 254 || !EMAIL.test(email)) {
     return note(400, 'Check your email address', '<p>That does not look like an email address, so nothing was sent. Please <a href="/#desk">go back and try again</a>.</p>');
   }
   const wants = Object.keys(WANTS).filter(w => form.getAll('wants').includes(w));
   const message = String(form.get('message') ?? '').replaceAll('\r\n', '\n').trim().slice(0, 4000);
-  const today = await desk.leave({ email, wants, message }, request.headers.get('CF-Connecting-IP') ?? 'unknown');
+  const today = await desk.leave({ email, wants, message }, ip ?? 'unknown');
   if (!today) return note(429, 'Too many messages at once', '<p>You have sent several messages in the last minute, so this one was not sent. Please <a href="/#desk">try again in a minute</a>.</p>');
   if (today <= MAILS_PER_DAY) ctx.waitUntil(tell(env, { email, wants, message }, today === MAILS_PER_DAY));
   return go('/received');

@@ -7,8 +7,29 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const PORT = 8000 + Math.floor(Math.random() * 1000), PASSWORD = 'only-for-this-check', INBOX = 'inbox@example.org';
+const TURNSTILE_SECRET = 'only-for-this-check-turnstile', GOOD_TOKEN = 'good-turnstile-token';
 const state = mkdtempSync(path.join(tmpdir(), 'desk-'));
-const site = spawn('npx', ['--yes', 'wrangler@4.86.0', 'dev', '--port', PORT, '--inspector-port', PORT + 1000, '--persist-to', state, '--var', `LIST_PASSWORD:${PASSWORD}`, '--var', `DESK_EMAIL:${INBOX}`, '--show-interactive-dev-session=false'], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+let lastVerify = null;
+const verifyServer = http.createServer((req, res) => {
+  let body = '';
+  req.setEncoding('utf8');
+  req.on('data', d => { body += d; });
+  req.on('end', () => {
+    const params = new URLSearchParams(body);
+    lastVerify = { secret: params.get('secret'), response: params.get('response'), remoteip: params.get('remoteip') };
+    let payload = { success: false, 'error-codes': ['invalid-input-response'] };
+    if (lastVerify.secret === TURNSTILE_SECRET) {
+      if (lastVerify.response === GOOD_TOKEN) payload = { success: true, action: 'desk', hostname: '127.0.0.1' };
+      else if (lastVerify.response === 'wrong-action') payload = { success: true, action: 'other', hostname: '127.0.0.1' };
+      else if (lastVerify.response === 'wrong-host') payload = { success: true, action: 'desk', hostname: 'localhost' };
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(payload));
+  });
+});
+await new Promise(ok => verifyServer.listen(0, '127.0.0.1', ok));
+const VERIFY_URL = `http://127.0.0.1:${verifyServer.address().port}/siteverify`;
+const site = spawn('npx', ['--yes', 'wrangler@4.86.0', 'dev', '--port', PORT, '--inspector-port', PORT + 1000, '--persist-to', state, '--var', `LIST_PASSWORD:${PASSWORD}`, '--var', `DESK_EMAIL:${INBOX}`, '--var', `TURNSTILE_SECRET_KEY:${TURNSTILE_SECRET}`, '--var', `TURNSTILE_VERIFY_URL:${VERIFY_URL}`, '--var', 'TURNSTILE_HOSTNAMES:127.0.0.1', '--show-interactive-dev-session=false'], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = '', gone = false; site.on('exit', () => { gone = true; }); for (const s of [site.stdout, site.stderr]) s.on('data', d => { log += d; });
 const HERE = `http://127.0.0.1:${PORT}`, sleep = ms => new Promise(ok => setTimeout(ok, ms));
 
@@ -22,7 +43,11 @@ const ask = (method, where, { form, headers = {} } = {}) => new Promise((ok, no)
 });
 let from = 0; // every message comes from another connection, unless the check says otherwise
 const BROWSER = { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', Accept: 'text/html' };
-const write = (form, ip = `192.0.2.${++from}`) => ask('POST', '/desk', { form, headers: { ...BROWSER, 'CF-Connecting-IP': ip } });
+const withToken = (form, token) => {
+  if (token === null) return form;
+  return Array.isArray(form) ? [...form, ['cf-turnstile-response', token]] : { ...form, 'cf-turnstile-response': token };
+};
+const write = (form, ip = `192.0.2.${++from}`, token = GOOD_TOKEN) => ask('POST', '/desk', { form: withToken(form, token), headers: { ...BROWSER, 'CF-Connecting-IP': ip } });
 const key = (password = PASSWORD) => ({ Authorization: `Basic ${Buffer.from(`me:${password}`).toString('base64')}` });
 const messages = async () => JSON.parse((await ask('GET', '/desk/messages.json', { headers: key() })).text).messages;
 // the emails that would have been sent: to whom, about what, and the text
@@ -49,12 +74,22 @@ try {
 
   const home = await ask('GET', '/');
   check('the home page has the form', home.text.includes('method="post" action="/desk"'));
+  check('the home page loads Turnstile', home.text.includes('https://challenges.cloudflare.com/turnstile/v0/api.js') && /class="cf-turnstile"[^>]*data-sitekey="0x4[^"]+"[^>]*data-action="desk"/.test(home.text));
   check('and asks for nothing about testing', !/tester|test the/i.test(home.text));
-  check('the home page may send it', /form-action 'self'/.test(home.headers['content-security-policy']), home.headers['content-security-policy']);
+  check('the home page may send it', /form-action 'self'/.test(home.headers['content-security-policy']) && /script-src https:\/\/challenges\.cloudflare\.com/.test(home.headers['content-security-policy']) && /frame-src https:\/\/challenges\.cloudflare\.com/.test(home.headers['content-security-policy']), home.headers['content-security-policy']);
+
+  const noToken = await write({ email: 'ada@example.com', message: 'hello' }, '192.0.2.90', null);
+  check('a message without a Turnstile token is refused', noToken.status === 403 && noToken.text.includes('Could not check you are human') && (await messages()).length === 0, noToken.status);
+  const badToken = await write({ email: 'ada@example.com', message: 'hello' }, '192.0.2.91', 'wrong-token');
+  check('a message with a bad Turnstile token is refused', badToken.status === 403 && badToken.text.includes('Could not check you are human') && lastVerify?.response === 'wrong-token' && lastVerify?.remoteip === '192.0.2.91' && (await messages()).length === 0, badToken.status);
+  const badAction = await write({ email: 'ada@example.com', message: 'hello' }, '192.0.2.92', 'wrong-action');
+  check('a Turnstile token for another action is refused', badAction.status === 403 && (await messages()).length === 0, badAction.status);
+  const badHost = await write({ email: 'ada@example.com', message: 'hello' }, '192.0.2.93', 'wrong-host');
+  check('a Turnstile token for another hostname is refused', badHost.status === 403 && (await messages()).length === 0, badHost.status);
 
   const words = 'Thirty copies for Leeds?\nSay "yes" & <b>smile</b> 🐸';
   const first = await write([['email', ' Ada@Example.com '], ['wants', 'shop'], ['wants', 'book'], ['wants', 'the moon'], ['message', words.replace('\n', '\r\n')]]);
-  check('writing leads to the thank-you page', first.status === 303 && first.to === '/received', first.status);
+  check('writing leads to the thank-you page', first.status === 303 && first.to === '/received' && lastVerify?.secret === TURNSTILE_SECRET && lastVerify?.response === GOOD_TOKEN, first.status);
   check('the thank-you page is there', (await ask('GET', '/received', { headers: BROWSER })).text.includes('Received, thank you'));
   const { wants } = JSON.parse((await ask('GET', '/desk/messages.json', { headers: key() })).text);
   check('the choices have the same words on the page and in the emails', Object.entries(wants).every(([k, words]) => home.text.includes(`value="${k}">${words}</label>`)) && Object.keys(wants).length === home.text.split('name="wants"').length - 1, wants);
@@ -71,7 +106,7 @@ try {
     const a = await write({ email, message: 'hello' });
     check(`refused: ${JSON.stringify(email).slice(0, 44)}`, a.status === 400 && a.text.includes('Check your email address'), a.status);
   }
-  const robot = await write({ email: 'robot@example.com', nickname: 'Robby' });
+  const robot = await write({ email: 'robot@example.com', nickname: 'Robby' }, undefined, null);
   check('a robot is thanked and not kept', robot.status === 303 && (await messages()).length === 2);
   await write({ email: "o'neil+puzzles@sub.example.co.uk", message: 'x'.repeat(9000) });
   check('unusual but real addresses are fine, and a very long message is cut', (await messages())[0].email === "o'neil+puzzles@sub.example.co.uk" && (await messages())[0].message.length === 4000);
@@ -119,6 +154,7 @@ try {
 } catch (error) {
   bad++; console.log('BAD ', error.stack);
 } finally {
+  verifyServer.close();
   try { process.kill(-site.pid, 'SIGTERM'); } catch {}
   await sleep(500);
   rmSync(state, { recursive: true, force: true });
