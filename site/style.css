@@ -22,7 +22,7 @@ main>.night{background-image:linear-gradient(#16284d78,#16284d78),url(/pictures/
 .paper::after{top:auto;bottom:-20px;transform:scaleY(-1);background-position:-220px 0}
 
 /* the red sign of the main screen */
-.sign{display:inline-grid;place-items:center;min-height:62px;border:solid transparent;border-width:0 31px 0 16px;border-image:url(/pictures/title-sign.webp) 0 116 0 60 fill/0 32px 0 17px stretch;background:none;color:#fcefd0;font:700 24px/1 Alegreya,serif;text-decoration:none;white-space:nowrap;padding:0 8px 4px 10px;cursor:pointer;transition:transform .15s}
+.sign{display:inline-grid;place-items:center;min-height:62px;border:solid transparent;border-width:0 31px 0 16px;border-image:url(/pictures/title-sign.webp) 0 116 0 60 fill/0 32px 0 17px stretch;background:linear-gradient(#bf4a38,#bf4a38) 17px 50%/calc(100% - 48px) calc(100% - 22px) no-repeat border-box;color:#fcefd0;font:700 24px/1 Alegreya,serif;text-decoration:none;white-space:nowrap;padding:0 8px 4px 10px;cursor:pointer;transition:transform .15s}
 .sign:hover{transform:translateX(5px)}
 
 .for{margin-top:8px;font-size:19px}
@@ -36,9 +36,10 @@ main>.night{background-image:linear-gradient(#16284d78,#16284d78),url(/pictures/
 .castle{position:relative;width:clamp(640px,165vw,1000px);margin:10px 0 0 50%;transform:translateX(-50%);container-type:inline-size}
 .castle img{width:100%}
 .castle::before,.castle::after{content:"";position:absolute;bottom:0;width:100vw;height:46.42%;background:url(/pictures/wood.webp) -19.730cqw 100%/auto 100% repeat-x}
-.castle::before{right:calc(100% - .5px);background:url(/pictures/wood-left.webp) 100% 100%/auto 100% no-repeat,url(/pictures/wood.webp) right 25.286cqw bottom 0/auto 100% repeat-x}
+/* next to the picture the piece that leads to it, and the endless wood only beyond that, or its firs would show through the sky */
+.castle::before{right:calc(100% - .5px);padding-right:calc(25.286cqw - 1px);background:url(/pictures/wood-left.webp) 100% 100%/auto 100% no-repeat padding-box,url(/pictures/wood.webp) 100% 100%/auto 100% repeat-x content-box}
 .castle::after{left:calc(100% - .5px)}
-.board{position:absolute;left:37.1%;top:80.5%;transform:translate(-50%,-54%);color:var(--ink);font:700 2.2cqw/1 Grenze,serif;white-space:nowrap}
+.board{position:absolute;left:37.1%;top:80.5%;transform:translate(-50%,-54%);color:var(--ink);font:700 2.2cqw/1 Grenze,serif;font-variant-numeric:lining-nums;white-space:nowrap}
 
 /* what it is */
 .lead{max-width:30em;margin:14px auto 42px;font-size:23px;line-height:1.42}
@@ -73,7 +74,7 @@ figcaption{font-size:18px;line-height:1.35;margin-top:12px}
 .desk{padding:44px 14px 0}
 .troll{width:min(56vw,272px);margin:0 auto -9px}
 .counter{position:relative;width:min(100%,760px);margin:0 auto;display:grid;place-items:center;height:clamp(76px,19vw,122px);border:solid transparent;border-width:0 34px;border-image:url(/pictures/counter.webp) 0 90 0 90 fill/0 clamp(38px,9vw,64px) stretch;color:var(--ink);font-size:clamp(34px,9.5vw,56px);padding-bottom:4px;filter:drop-shadow(0 7px 5px #2a213055);z-index:2}
-.form{position:relative;z-index:1;width:min(94%,690px);margin:-8px auto 0;padding:22px 16px 26px;border:12px solid transparent;border-image:url(/pictures/title-frame.webp) 30 fill/12px stretch;color:var(--ink)}
+.form{position:relative;z-index:1;width:min(94%,690px);margin:-14px auto 0;padding:28px 16px 26px;border:12px solid transparent;border-image:url(/pictures/frame.webp) 30 fill/12px stretch;background:linear-gradient(#f6ebcf,#f6ebcf) 50% 50%/calc(100% - 16px) calc(100% - 16px) no-repeat border-box;color:var(--ink)}
 fieldset{border:0;margin:20px 0 18px}
 legend,.form>label{display:block;padding:0;font-weight:700;font-size:21px}
 .tick{-webkit-tap-highlight-color:transparent;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:9px 0;cursor:pointer;line-height:1.2}
@@ -87,12 +88,12 @@ textarea{min-height:7.2em;resize:vertical}
 .direct{margin-top:14px;font-weight:700}
 .nickname{position:absolute;left:-9999px}
 
-footer{position:relative;display:grid;align-content:end;min-height:420px;margin-top:-242px;padding:300px 20px 26px;text-align:center;font-size:18px;color:var(--cream);background:url(/pictures/wood.webp) 50% 100%/auto 420px repeat-x}
+footer{position:relative;display:grid;align-content:end;min-height:420px;margin-top:-242px;padding:300px 20px 26px;text-align:center;font-size:18px;color:var(--cream);background:radial-gradient(closest-side,#2c4248 45%,#2c424800) 50% calc(100% + 60px)/min(1080px,150vw) 260px no-repeat,url(/pictures/wood.webp) calc(50% + 130px) 100%/auto 420px repeat-x}
 footer p,footer div{text-shadow:0 1px 3px #14222a,0 0 9px #14222a}
 footer a{display:inline-block;margin:4px 9px}
 
 /* a page with only a note on the desk */
-.alone{min-height:100vh;padding-bottom:210px;background:url(/pictures/wood.webp) 50% 100%/auto 260px repeat-x,url(/pictures/night.webp) 50% 0/max(100%,900px) auto}
+.alone{min-height:100vh;padding-bottom:210px;background:url(/pictures/wood.webp) calc(50% + 80px) 100%/auto 260px repeat-x,url(/pictures/night.webp) 50% 0/max(100%,900px) auto}
 .alone .counter{font-size:clamp(25px,6.4vw,46px)}
 .alone p+p{margin-top:14px}
 
@@ -101,7 +102,7 @@ footer a{display:inline-block;margin:4px 9px}
 .plain main{max-width:36em;margin:0 auto;padding:34px 20px 60px}
 .plain h1{font-size:46px;margin-bottom:10px}
 .plain h2{font-size:29px;margin:26px 0 4px}
-article{margin-top:22px;padding:14px 16px 16px;border:12px solid transparent;border-image:url(/pictures/title-frame.webp) 30 fill/12px stretch;overflow-wrap:anywhere}
+article{margin-top:22px;padding:14px 16px 16px;border:12px solid transparent;border-image:url(/pictures/frame.webp) 30 fill/12px stretch;overflow-wrap:anywhere}
 article.done{opacity:.6}
 article p+p,article div{margin-top:10px}
 article div{display:flex;gap:10px}
@@ -109,6 +110,7 @@ article div{display:flex;gap:10px}
 article button{font:700 18px/1 Alegreya,serif;color:inherit;padding:11px 16px;border:2.5px solid var(--ink);border-radius:6px 9px 5px 10px;background:#fffaf0;cursor:pointer}
 
 @media (min-width:640px){
+.hero{margin-bottom:-28px}
 .rules{grid-template-columns:repeat(3,1fr);gap:26px}
 .tag{font-size:24px}.idea{font-size:22px}
 }
@@ -128,11 +130,12 @@ h2{font-size:56px}
 .lead{font-size:28px;max-width:33em;text-align:center;margin:18px auto 64px}
 .two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:56px;align-items:center;margin-bottom:44px}
 .screens{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);grid-auto-columns:auto;gap:24px;margin:0;padding:0;overflow:visible}
+.screens b{font-size:20.5px}
 .book{grid-template-columns:330px minmax(0,1fr);gap:44px 60px;padding-top:84px;padding-bottom:96px;align-items:center}
 .cover img{width:100%}
 .pages{grid-column:1/-1}
 .desk{padding-top:70px}
-.form{padding:28px 44px 34px}
+.form{padding:34px 44px 34px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media (forced-colors:active){.tick input{appearance:auto}}

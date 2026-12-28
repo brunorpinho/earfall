@@ -37,10 +37,14 @@ def screens():
 
 def parts():
     """The paper, the frames, the red sign and the name, as the app uses them. And the three rules, which are drawings in its data."""
-    for name in ("title-name", "title-sign", "title-frame", "paper", "paper-torn"):
+    for name in ("title-name", "title-sign", "paper", "paper-torn"):
         shutil.copy(APP / f"www/pictures/{name}.webp", OUT / f"{name}.webp")
     for i, (svg, *_) in enumerate(json.loads((APP / "www/data/game.json").read_text())["how"][:3], 1):
         (OUT / f"rule-{i}.svg").write_text(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace("'Alegreya Sans'", "'Alegreya Sans',sans-serif"))
+    # the frame without its second line, which is a sketch on paper but a stray thread in front of a river
+    frame = np.array(Image.open(APP / "www/pictures/title-frame.webp").convert("RGBA"))
+    frame[347:, 36:570, 3] = 0
+    save(Image.fromarray(frame, "RGBA"), "frame.webp", quality=90)
     # the night goes on for ever: the sky and its mirror image below it
     sky = Image.open(APP / "www/pictures/title-sky.webp").convert("RGB")
     night = Image.new("RGB", (sky.width, 2 * sky.height))
@@ -52,8 +56,6 @@ def parts():
 def castle():
     """The castle in three sizes, and the wood that goes on beside it on a wide screen."""
     im = Image.open(APP / "www/pictures/title-castle.webp").convert("RGBA")
-    for width in (1200, 1800, im.width):
-        save(im, f"castle-{width}.webp", width, 78)
     # `right` is the last bit of the picture, wood and meadow, and with its mirror image it makes a tile without end.
     # Beside the left end of the picture comes a piece that leads from the tile to the picture.
     a = np.asarray(im).astype(float)[800:]                       # from the tops of the firs downwards
@@ -61,11 +63,39 @@ def castle():
     right, left = a[:, 1965:], a[:, :286]
     tile = np.concatenate([right, right[:, ::-1]], 1)
     lead = sew(bend(right, 220, (273, 315), (273, 322)), left[:, ::-1], 150)       # the rows of the river's banks where `right` ends, and where they are to be
+    # Where a mirror image begins, a fir stands in front of the line: the small one at the end of the picture, made whole.
+    half = a[112:252, 2402:2448]
+    fir = np.concatenate([half[:, ::-1], half], 1)
+    ends = a.copy()
+    plant(fir, .8, [(tile, right.shape[1]), (ends, im.width)], 262)
+    plant(fir, 1.16, [(lead, lead.shape[1]), (ends, 0)], 250)
     for name, x in ("wood", tile), ("wood-left", lead):
-        with np.errstate(invalid="ignore", divide="ignore"):
-            x[..., :3] = np.where(x[..., 3:] > 0, x[..., :3] * 255 / x[..., 3:], 0)
-        save(Image.fromarray(x.round().clip(0, 255).astype("uint8"), "RGBA"), f"{name}.webp", round(x.shape[1] * .75), 78)
+        save(whole(x), f"{name}.webp", round(x.shape[1] * .75), 78)
         print(f"{'':22} {x.shape[1] / im.width * 100:.3f} cqw wide, for style.css")
+    for box in (0, 800, 80, im.height), (im.width - 80, 800, im.width, im.height):
+        im.paste(whole(ends).crop((box[0], 0, box[2], im.height - 800)), box[:2])
+    for width in (1200, 1800, im.width):
+        save(im, f"castle-{width}.webp", width, 78)
+
+
+def whole(a):
+    """Back from colours that were multiplied by how solid they are."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rgb = np.where(a[..., 3:] > 0, a[..., :3] * 255 / a[..., 3:], 0)
+    return Image.fromarray(np.dstack([rgb, a[..., 3]]).round().clip(0, 255).astype("uint8"), "RGBA")
+
+
+def plant(tree, size, places, foot):
+    """Puts the tree in front of what is there, its middle in column x and its foot in row `foot`. What lies outside is cut off."""
+    f = Image.fromarray(tree.round().clip(0, 255).astype("uint8"), "RGBA")
+    f = np.asarray(f.resize((round(f.width * size), round(f.height * size)), Image.LANCZOS)).astype(float)
+    f[-6:] *= np.linspace(1, .1, 6)[:, None, None]               # the grass grows over the foot
+    h, w = f.shape[:2]
+    for on, x in places:
+        x0 = x - w // 2
+        a, b = max(0, -x0), min(w, on.shape[1] - x0)
+        here = on[foot - h:foot, x0 + a:x0 + b]
+        here[:] = f[:, a:b] + here * (1 - f[:, a:b, 3:] / 255)
 
 
 def bend(a, width, here, there):
