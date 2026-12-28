@@ -11,6 +11,8 @@ import { DurableObject } from 'cloudflare:workers';
 
 const PER_MINUTE = 5; // messages from one connection
 const MAILS_PER_DAY = 40; // so that a robot cannot fill the inbox. Whatever comes after that is kept all the same.
+const WRONG_PASSWORDS = 5; // from one connection. After that it waits, even with the right password, or guessing would still pay.
+const WRONG_FOR = 10 * 60_000; // how long each of them counts
 const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const TURNSTILE_ACTION = 'desk';
 const TURNSTILE_HOSTNAMES = 'earfallpuzzles.com,www.earfallpuzzles.com';
@@ -34,6 +36,7 @@ export class Desk extends DurableObject {
       this.sql.exec('DROP TABLE people');
     }
     this.recent = new Map(); // connection -> times. Only in memory, never stored.
+    this.wrong = new Map(); // connection -> times of wrong passwords. The same.
   }
 
   // Answers with how many messages came in the last 24 hours, or with nothing if this connection sends too many.
@@ -45,6 +48,18 @@ export class Desk extends DurableObject {
     this.recent.set(connection, [...times, now]);
     this.sql.exec('INSERT INTO messages (at, email, wants, message) VALUES (?, ?, ?, ?)', new Date(now).toISOString(), email, wants.join(' '), message);
     return this.sql.exec('SELECT COUNT(*) AS n FROM messages WHERE at > ?', new Date(now - 86_400_000).toISOString()).one().n;
+  }
+
+  // Somebody gave a password. Answers with how many seconds they have to wait, or with 0 if it counts.
+  // Asking and counting are one step here, so many guesses at the same moment do not slip through.
+  knock(connection, right) {
+    const now = Date.now();
+    for (const [who, times] of this.wrong) if (now - times.at(-1) >= WRONG_FOR) this.wrong.delete(who);
+    const times = (this.wrong.get(connection) ?? []).filter(t => now - t < WRONG_FOR);
+    if (times.length >= WRONG_PASSWORDS) return Math.ceil((times[0] + WRONG_FOR - now) / 1000);
+    if (right) this.wrong.delete(connection);
+    else this.wrong.set(connection, [...times, now]);
+    return 0;
   }
 
   messages() {
@@ -139,12 +154,23 @@ async function tell(env, { email, wants, message }, last) {
   }
 }
 
+// One home has a whole /64 of IPv6 addresses, so all of them count as one connection.
+function connectionOf(request) {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  if (!ip.includes(':')) return ip;
+  const [start, end] = ip.toLowerCase().split('::');
+  const left = start ? start.split(':') : [], right = end ? end.split(':') : [];
+  const all = end === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return all.slice(0, 4).map(part => part.replace(/^0+(?=.)/, '')).join(':');
+}
+
 // A browser asks for a name and a password, and the name can be anything. An agent sends them along.
-async function mayRead(request, env) {
+// Answers with nothing if there is no password at all, which is how every browser begins, and otherwise with whether it is right.
+async function passwordIsRight(request, env) {
   const [kind, value] = (request.headers.get('Authorization') ?? '').split(' ');
-  if (!env.LIST_PASSWORD || kind !== 'Basic' || !value) return false;
+  if (!env.LIST_PASSWORD || kind !== 'Basic' || !value) return null;
   let given;
-  try { given = atob(value).replace(/^[^:]*:/, ''); } catch { return false; }
+  try { given = atob(value).replace(/^[^:]*:/, ''); } catch { return null; }
   const hash = text => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return crypto.subtle.timingSafeEqual(await hash(given), await hash(env.LIST_PASSWORD));
 }
@@ -190,7 +216,10 @@ export default {
         return note(500, 'Something broke on our end', '<p>Your message was not saved. Please <a href="/#desk">try again</a>, or write directly to <a href="mailto:hello@earfallpuzzles.com">hello@earfallpuzzles.com</a>.</p>');
       }
     }
-    if (!await mayRead(request, env)) return note(401, 'Private', '<p>This page is only for whoever answers the messages.</p>', { 'WWW-Authenticate': 'Basic realm="The sales desk", charset="UTF-8"' });
+    const right = await passwordIsRight(request, env);
+    const wait = right === null ? 0 : await desk.knock(connectionOf(request), right);
+    if (wait) return note(429, 'Too many wrong passwords', '<p>Please try again in ten minutes.</p>', { 'Retry-After': String(wait) });
+    if (!right) return note(401, 'Private', '<p>This page is only for whoever answers the messages.</p>', { 'WWW-Authenticate': 'Basic realm="The sales desk", charset="UTF-8"' });
     return behind(request, url, desk);
   },
 };

@@ -25,6 +25,7 @@ This makes everything in `site/pictures/` again from the app repository, except 
 The form at the end of the home page. `src/index.js` keeps every message at Cloudflare, in a Durable Object, and sends it to our inbox as an email. Answering that email answers the buyer, who sees it quoted below the answer. Nothing personal is ever in this repository.
 
 - **See, tick off or delete messages:** https://earfallpuzzles.com/desk/messages. The browser asks for a user name (anything will do) and a password, which is the secret `LIST_PASSWORD`.
+- **Wrong passwords:** after five from one connection, that connection gets error 429 for up to ten minutes, even with the right password. The connections are only kept in memory.
 - **Where the emails go:** to the secret `DESK_EMAIL`. It is private, so it is only at Cloudflare and not in GitHub: `npx wrangler secret put DESK_EMAIL --name earfall-site` changes it, and a deploy leaves it alone. It has to be a verified address under Email Routing there. Sending to it is free.
 - **Bot check:** the form uses Cloudflare Turnstile. Its public site key is in `site/index.html`, and its private secret is `TURNSTILE_SECRET_KEY` at Cloudflare (`npx wrangler secret put TURNSTILE_SECRET_KEY --name earfall-site`), which a deploy leaves alone.
 - **What people agreed to** is written under the form and in `site/what-we-keep.html`. Write to them only about what they asked for.
