@@ -7,7 +7,6 @@
 It needs the Python packages of the book (its .venv has them) and a checkout of the app that is up to date.
 Nothing is drawn here: it cuts, scales and joins what is in art/, store/ and www/. The troll and the counter are the exception. They were cut by hand
 out of the largest copy of the castle picture on 27 December 2026 and are in site/pictures/ only."""
-import json
 import os
 import shutil
 import sys
@@ -36,11 +35,9 @@ def screens():
 
 
 def parts():
-    """The paper, the frames, the red sign and the name, as the app uses them. And the three rules, which are drawings in its data."""
+    """The paper, the frames, the red sign and the name, as the app uses them."""
     for name in ("title-name", "title-sign", "paper", "paper-torn"):
         shutil.copy(APP / f"www/pictures/{name}.webp", OUT / f"{name}.webp")
-    for i, (svg, *_) in enumerate(json.loads((APP / "www/data/game.json").read_text())["how"][:3], 1):
-        (OUT / f"rule-{i}.svg").write_text(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace("'Alegreya Sans'", "'Alegreya Sans',sans-serif"))
     # the frame without its second line, which is a sketch on paper but a stray thread in front of a river
     frame = np.array(Image.open(APP / "www/pictures/title-frame.webp").convert("RGBA"))
     frame[347:, 36:570, 3] = 0

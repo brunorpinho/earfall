@@ -6,7 +6,8 @@ The website of Earfall, the game and the book: [earfallpuzzles.com](https://earf
 - `site/icon.png`, `favicon.png`, `apple-touch-icon.png` and `banner.jpg` (the picture people see when they share a link) are copies of `art/website/` in the app repository. Change them there first too.
 - Every push to `main` deploys to Cloudflare (`.github/workflows/deploy.yml`). It needs the repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `LIST_PASSWORD`.
 - `privacy.html` at the top level only sends visitors of the old address, brunorpinho.github.io/earfall/privacy.html, to the new one.
-- The words are Gemini's, because the owner finds Claude's too easy to recognise. Send facts back to it instead of polishing here. The three rules and the stories under the screens are the game's own words.
+- The words are Gemini's, because the owner finds Claude's too easy to recognise. Send facts back to it instead of polishing here. The stories under the screens are the game's own words.
+- **The rules of the game are not explained here.** The owner wants it that way: this is the sales desk, and the game and the book teach their own rules.
 
 ## When the game or the book has changed
 

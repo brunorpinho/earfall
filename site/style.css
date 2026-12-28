@@ -9,9 +9,8 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font:500 20px/1.45 Alegreya,Georgia,serif;font-variant-numeric:lining-nums;color:var(--ink);background:var(--night);overflow-x:clip}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit;text-underline-offset:3px}
-h1,h2,h3,p,ul,ol,figure,fieldset{margin:0;padding:0}
-h1,h2,h3{font:700 44px/1.05 Grenze,Georgia,serif;text-wrap:balance}
-h3{font-size:28px}
+h1,h2,p,ul,figure,fieldset{margin:0;padding:0}
+h1,h2{font:700 44px/1.05 Grenze,Georgia,serif;text-wrap:balance}
 p,li,figcaption{text-wrap:pretty}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--gold);border-radius:4px}
 
@@ -42,12 +41,8 @@ main>.night{background-image:linear-gradient(#16284d78,#16284d78),url(/pictures/
 .board{position:absolute;left:37.1%;top:80.5%;transform:translate(-50%,-54%);color:var(--ink);font:700 2.2cqw/1 Grenze,serif;font-variant-numeric:lining-nums;white-space:nowrap}
 
 /* what it is */
-.lead{max-width:30em;margin:14px auto 42px;font-size:23px;line-height:1.42}
+.lead{max-width:30em;margin:14px auto 6px;font-size:23px;line-height:1.42}
 .paper h2{margin-bottom:18px}
-.intro{max-width:36em;margin:-6px 0 22px}
-.rules{list-style:none;display:grid;gap:30px;margin-bottom:24px}
-.rules h3{margin-bottom:8px}
-.rules img{width:100%;margin-bottom:10px}
 
 /* the game */
 .two{display:grid;gap:30px;margin-bottom:30px}
@@ -111,7 +106,6 @@ article button{font:700 18px/1 Alegreya,serif;color:inherit;padding:11px 16px;bo
 
 @media (min-width:640px){
 .hero{margin-bottom:-28px}
-.rules{grid-template-columns:repeat(3,1fr);gap:26px}
 .tag{font-size:24px}.idea{font-size:22px}
 }
 @media (min-width:900px){
@@ -127,7 +121,7 @@ h2{font-size:56px}
 .hero .sign{margin-left:-7px;min-height:76px;font-size:28px;border-width:0 38px 0 20px;border-image-width:0 40px 0 21px}
 .castle{width:clamp(720px,82vw,1180px);margin:58px 0 0 auto;right:calc(max(0px,50vw - 640px) - 10.5vw);transform:none}
 .paper{padding-top:44px;padding-bottom:56px}
-.lead{font-size:28px;max-width:33em;text-align:center;margin:18px auto 64px}
+.lead{font-size:28px;max-width:33em;text-align:center;margin:18px auto 6px}
 .two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:56px;align-items:center;margin-bottom:44px}
 .screens{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);grid-auto-columns:auto;gap:24px;margin:0;padding:0;overflow:visible}
 .screens b{font-size:20.5px}
