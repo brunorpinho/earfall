@@ -139,6 +139,24 @@ try {
   const all = await mailed(41), last = all.at(-1);
   check('a flood is kept, but stops filling the inbox', all.length === 41 && last.text.includes('the desk stops sending them for now'), all.length); // 40 in a day, and the one that was deleted
 
+  const knock = (ip, password) => ask('GET', '/desk/messages.json', { headers: { ...(password !== undefined && key(password)), 'CF-Connecting-IP': ip } });
+  const guesses = []; for (let i = 0; i < 6; i++) guesses.push((await knock('203.0.113.1', `guess ${i}`)).status);
+  check('the sixth wrong password from one connection has to wait', guesses.join() === '401,401,401,401,401,429', guesses.join());
+  const late = await knock('203.0.113.1', PASSWORD);
+  check('then even the right one waits, and nothing is shown', late.status === 429 && !late.text.includes('example.com') && +late.headers['retry-after'] > 500 && +late.headers['retry-after'] <= 600, `${late.status} ${late.headers['retry-after']}`);
+  check('its buttons wait too', (await ask('POST', '/desk/remove', { form: { id: 1 }, headers: { ...key(), 'CF-Connecting-IP': '203.0.113.1' } })).status === 429);
+  check('everybody else still gets in', (await knock('203.0.113.2', PASSWORD)).status === 200);
+  const crowd = await Promise.all(Array.from({ length: 30 }, (_, i) => knock('203.0.113.3', `guess ${i}`)));
+  check('thirty guesses at the same moment are still only five', crowd.filter(a => a.status === 401).length === 5 && crowd.filter(a => a.status === 429).length === 25, crowd.map(a => a.status).join());
+  const none = []; for (let i = 0; i < 8; i++) none.push((await knock('203.0.113.4')).status);
+  check('opening the page without a password is not a guess', none.every(s => s === 401) && (await knock('203.0.113.4', PASSWORD)).status === 200, none.join());
+  for (let i = 0; i < 4; i++) await knock('203.0.113.5', 'typo');
+  await knock('203.0.113.5', PASSWORD);
+  for (let i = 0; i < 4; i++) await knock('203.0.113.5', 'typo');
+  check('the right password forgives the typos before it', (await knock('203.0.113.5', PASSWORD)).status === 200);
+  for (const ip of ['2001:db8:0:7::1', '2001:db8:0:7:1:2:3:4', '2001:0db8::7:0:0:0:9', '2001:db8:0:7:ffff::', '2001:db8:0:7::a:b']) await knock(ip, 'guess');
+  check('one home with many IPv6 addresses is one connection', (await knock('2001:db8:0:7::ffff', PASSWORD)).status === 429 && (await knock('2001:db8:0:8::1', PASSWORD)).status === 200);
+
   const visit = await ask('GET', '/desk', { headers: BROWSER });
   check('opening /desk leads to the desk', visit.status === 303 && visit.to === '/#desk');
   const old = await ask('GET', '/book-list/names', { headers: BROWSER });
