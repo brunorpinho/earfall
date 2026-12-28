@@ -137,7 +137,7 @@ def cover():
 
 
 def book():
-    """Puzzles 5 and 6 as they lie open in the book. Both are free in the game, too."""
+    """Puzzles 5 and 6 as they lie open in the book."""
     from playwright.sync_api import sync_playwright
     sys.path.insert(0, str(APP / "book"))
     from engine.generate import LEVELS
@@ -145,7 +145,7 @@ def book():
     from render.book import book_html
     from skins import load
     page = OUT / "book.html"
-    page.write_text(book_html(load(), levels(), LEVELS))
+    page.write_text(book_html(load(), levels("book"), LEVELS))
     with sync_playwright() as pw:
         b = pw.chromium.launch()
         p = b.new_context(viewport=dict(width=1700, height=1100), device_scale_factor=2).new_page()
@@ -154,8 +154,8 @@ def book():
         p.evaluate("document.fonts.ready")
         p.wait_for_timeout(1500)
         halves = []
-        for title in ("The Hedge with a Haircut", "The Unlocked Hive"):
-            i = p.evaluate("t => [...document.querySelectorAll('.page')].findIndex((q, i) => i > 19 && q.innerText.includes(t))", title)
+        for no in (5, 6):
+            i = p.evaluate("no => [...document.querySelectorAll('.page')].findIndex(q => RegExp(`, no[.] ${no}\\\\b`).test(q.innerText))", no)
             p.locator(".page").nth(i).screenshot(path=OUT / "half.png")
             halves.append(Image.open(OUT / "half.png").convert("RGB"))
         b.close()
