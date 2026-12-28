@@ -16,7 +16,9 @@ export const WORDS = 48; // how many nicknames the app has in T.epithets
 const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'.replace(/[LU]/g, ''); // nothing that looks like something else
 const TOP = 50, CLUBS = 5, MEMBERS = 50, KEYS = 6; // rows of a list, clubs for one player, players in one club, phones and TVs of one player
 const DAY = 86_400_000, WEEK = 7 * DAY, PAIR_FOR = 15 * 60_000;
-const JOINS_PER_HOUR = 20, CALLS_PER_MINUTE = 90, WRONG_CODES = 10; // for one connection
+const TEN = 10 * 60_000, GRACE = DAY; // how long a connection is remembered; how long after a week its last results may still come in
+const JOINS = 40, CALLS_PER_MINUTE = 240, WRONG_FROM_HERE = 60; // for one connection, which may be a whole school
+const WRONG_CODES = 10; // for one player
 const LANGS = ['en', 'pt', 'es'], DEVICES = ['phone', 'tablet', 'tv', 'computer'], HANDS = ['touch', 'mouse', 'keys', 'pad'];
 // What is kept about a solved puzzle, and how much of it is believed.
 const KEEP = {
@@ -31,8 +33,10 @@ const KEEP = {
   lost: 1, part: 1, old: 1, // the lost thing is found; begun before the game could measure; solved before it could
 };
 const FIELDS = Object.keys(KEEP);
+const STARS = Object.fromEntries(Object.values(PUZZLES).map(([number, stars]) => [number, stars]));
 const weekOf = t => Math.floor((t + 3 * DAY) / WEEK); // weeks begin on Monday, 00:00 UTC
 const weekEnds = w => (w + 1) * WEEK - 3 * DAY;
+const counts = (week, now) => now < weekEnds(week) + GRACE; // whoever won a week has won it, so what comes much later is only for the list of all time
 const slotOf = ms => Math.round(10 * Math.log2(Math.max(1, ms / 1000))); // times in steps of seven per cent
 const whole = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v)) || 0));
 const pick = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return a; };
@@ -49,7 +53,7 @@ export class Ranking extends DurableObject {
         points INTEGER NOT NULL DEFAULT 0, solved INTEGER NOT NULL DEFAULT 0, reached INTEGER NOT NULL DEFAULT 0);
       CREATE UNIQUE INDEX IF NOT EXISTS players_name ON players (face, word, nth);
       CREATE INDEX IF NOT EXISTS players_top ON players (points DESC, reached, id);
-      CREATE TABLE IF NOT EXISTS keys (hash TEXT PRIMARY KEY, player INTEGER NOT NULL, made INTEGER NOT NULL) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS keys (hash TEXT PRIMARY KEY, player INTEGER NOT NULL, used INTEGER NOT NULL) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS keys_player ON keys (player);
       CREATE TABLE IF NOT EXISTS results (player INTEGER NOT NULL, puzzle INTEGER NOT NULL, at INTEGER NOT NULL, got INTEGER NOT NULL, week INTEGER NOT NULL, points INTEGER NOT NULL, hand TEXT, device TEXT, ${FIELDS.map(f => `${f} INTEGER NOT NULL DEFAULT 0`).join(', ')}, PRIMARY KEY (player, puzzle)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS results_time ON results (puzzle, ms) WHERE old = 0 AND part = 0 AND hints + steps + checks + rewinds = 0;
@@ -71,7 +75,7 @@ export class Ranking extends DurableObject {
   // true if this connection has done this too often
   tooMany(what, connection, limit, during, count = true) {
     const now = Date.now(), k = `${what} ${connection}`;
-    if (this.counts.size > 5000) for (const [key, c] of this.counts) if (c.until < now) this.counts.delete(key);
+    if (now - (this.swept ?? 0) > 30_000) { this.swept = now; for (const [key, c] of this.counts) if (c.until < now) this.counts.delete(key); }
     let c = this.counts.get(k);
     if (!c || c.until < now) this.counts.set(k, c = { n: 0, until: now + during });
     if (c.n >= limit) return true;
@@ -85,8 +89,9 @@ export class Ranking extends DurableObject {
     const now = Date.now();
     if (what === 'join') return this.join(a, fresh, connection, now);
     if (what === 'link') return this.link(a, fresh, connection, now);
-    const known = hash ? this.one('SELECT player FROM keys WHERE hash = ?', hash) : null, me = known && known.player === a.id ? known.player : 0;
+    const known = hash ? this.one('SELECT player, used FROM keys WHERE hash = ?', hash) : null, me = known && known.player === a.id ? known.player : 0;
     if (a.key && !me) return no('unknown'); // the player was deleted, perhaps on another phone
+    if (me && now - known.used > DAY) this.sql.exec('UPDATE keys SET used = ? WHERE hash = ?', now, hash);
     if (what === 'board') return this.board(me, a, now);
     if (what === 'puzzle') return this.puzzle(me, a);
     if (!me) return no('unknown');
@@ -98,7 +103,7 @@ export class Ranking extends DurableObject {
       case 'club-join': return this.clubJoin(me, a, connection, now);
       case 'club-leave': return this.clubLeave(me, me, a);
       case 'club-remove': return this.clubLeave(me, whole(a.player, 1e15), a);
-      case 'pair': return this.pair(me, now);
+      case 'pair': return this.pair(me, hash, now);
       case 'gone': return this.gone(me);
     }
     return no('what');
@@ -120,10 +125,10 @@ export class Ranking extends DurableObject {
   join(a, fresh, connection, now) {
     const c = this.choice(a);
     if (!c) return no('name');
-    if (this.tooMany('join', connection, JOINS_PER_HOUR, 3_600_000)) return no('slow');
+    if (this.tooMany('join', connection, JOINS, TEN)) return no('slow');
     let id; do { const [a, b] = pick(2); id = a * 1024 + b % 1024; } while (id < 1e6 || this.one('SELECT 1 FROM players WHERE id = ?', id)); // by chance, so that it says nothing about when somebody came
     this.sql.exec('INSERT INTO players (id, face, word, nth, lang, device, joined, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, c.face, c.word, this.nth(c), LANGS.includes(a.lang) ? a.lang : null, DEVICES.includes(a.device) ? a.device : null, now, now);
-    this.sql.exec('INSERT INTO keys (hash, player, made) VALUES (?, ?, ?)', fresh.hash, id, now);
+    this.sql.exec('INSERT INTO keys (hash, player, used) VALUES (?, ?, ?)', fresh.hash, id, now);
     this.count(0, 0, 1);
     this.tops.clear();
     return { ...this.self(id), key: fresh.key };
@@ -138,7 +143,8 @@ export class Ranking extends DurableObject {
   }
 
   // the same player on a second phone or on a TV: one shows a code, the other one types it
-  pair(me, now) {
+  pair(me, hash, now) {
+    this.sql.exec('UPDATE keys SET used = ? WHERE hash = ?', now + 1, hash); // the one that asks is certainly in use, so it is not the one that has to make room
     this.sql.exec('DELETE FROM pairs WHERE until < ? OR player = ?', now, me);
     const c = code(8);
     this.sql.exec('INSERT INTO pairs (code, player, until) VALUES (?, ?, ?)', c, me, now + PAIR_FOR);
@@ -146,12 +152,13 @@ export class Ranking extends DurableObject {
   }
 
   link(a, fresh, connection, now) {
-    if (this.tooMany('code', connection, WRONG_CODES, 600_000, false)) return no('slow');
+    if (this.tooMany('code', connection, WRONG_FROM_HERE, TEN, false)) return no('slow');
     const p = this.one('SELECT player FROM pairs WHERE code = ? AND until > ?', clean(a.code), now);
-    if (!p) { this.tooMany('code', connection, WRONG_CODES, 600_000); return no('code'); }
+    if (!p) { this.tooMany('code', connection, WRONG_FROM_HERE, TEN); return no('code'); }
     this.sql.exec('DELETE FROM pairs WHERE code = ?', clean(a.code));
-    this.sql.exec('DELETE FROM keys WHERE player = ? AND hash NOT IN (SELECT hash FROM keys WHERE player = ? ORDER BY made DESC LIMIT ?)', p.player, p.player, KEYS - 1);
-    this.sql.exec('INSERT INTO keys (hash, player, made) VALUES (?, ?, ?)', fresh.hash, p.player, now);
+    // a seventh device takes the place of the one that has not been used for the longest time
+    this.sql.exec('DELETE FROM keys WHERE player = ? AND hash NOT IN (SELECT hash FROM keys WHERE player = ? ORDER BY used DESC LIMIT ?)', p.player, p.player, KEYS - 1);
+    this.sql.exec('INSERT INTO keys (hash, player, used) VALUES (?, ?, ?)', fresh.hash, p.player, now);
     return { ...this.self(p.player), key: fresh.key };
   }
 
@@ -203,16 +210,17 @@ export class Ranking extends DurableObject {
           before.lost = 1;
           const more = Score.of(stars, before).all - before.points;
           this.sql.exec('UPDATE results SET lost = 1, misses = ?, points = points + ? WHERE player = ? AND puzzle = ?', r.misses, more, me, number);
-          this.add(me, before.week, more, 0, now);
+          this.add(me, counts(before.week, now) ? before.week : 0, more, 0, now);
           before.points += more;
         }
         done[run.id] = { points: before.points, first: false };
         continue;
       }
       // Nobody can do it like this, so the time and the rest of it are not believed. The puzzle itself still counts.
-      if (!r.old && (r.ms < people * 700 || r.puts < people || r.taps < r.puts)) Object.assign(r, { old: 1 });
+      // A puzzle that was begun before the game could measure had people on it already, so there it says nothing.
+      if (!r.old && !r.part && (r.ms < people * 700 || r.puts < people || r.taps < r.puts)) Object.assign(r, { old: 1 });
       const at = Math.min(now, Math.max(Date.UTC(2026, 11, 1), whole(run.at, 1e14) + off || now)); // the clock of the phone may be wrong, but it knows how long ago it was
-      const week = r.old ? 0 : weekOf(at), points = Score.of(stars, r).all;
+      const week = r.old || !counts(weekOf(at), now) ? 0 : weekOf(at), points = Score.of(stars, r).all;
       this.sql.exec(`INSERT INTO results (player, puzzle, at, got, week, points, hand, device, ${FIELDS.join(', ')}) VALUES (${Array(8 + FIELDS.length).fill('?').join(', ')})`, me, number, at, now, week, points, HANDS.includes(run.hand) ? run.hand : null, device, ...FIELDS.map(f => r[f]));
       if (!r.old && !r.part) this.sql.exec('INSERT INTO times (puzzle, slot, n) VALUES (?, ?, 1) ON CONFLICT (puzzle, slot) DO UPDATE SET n = n + 1', number, slotOf(r.ms));
       this.add(me, week, points, 1, now);
@@ -250,6 +258,7 @@ export class Ranking extends DurableObject {
       : `SELECT p.id, face, word, nth, w.points, w.solved FROM weeks w JOIN players p ON p.id = w.player WHERE w.week = ? ORDER BY w.points DESC, w.reached, w.player LIMIT ${TOP}`)
       : `SELECT p.id, face, word, nth, points, solved FROM players p ${only} ${club ? '' : 'WHERE points > 0'} ORDER BY points DESC, reached, ${club ? 'm.joined, ' : ''}p.id LIMIT ${TOP}`;
     const rows = this.all(q, ...(club ? [club] : []), ...(week ? [week] : [])).map(r => ({ ...this.name(r), points: r.points, solved: r.solved }));
+    if (this.tops.size > 500) this.tops.clear();
     if (!club) this.tops.set(k, { rows, until: Date.now() + 10_000 });
     return rows;
   }
@@ -265,8 +274,25 @@ export class Ranking extends DurableObject {
     out.me = { ...this.self(me), ...this.place(me, week) };
     const own = rows[out.me.place - 1]; // whoever asks has just solved something, and the kept list does not know it yet
     if (!club && out.me.points && out.me.place <= TOP && (own?.id !== me || own.points !== out.me.points)) { this.tops.delete(`${week} `); out.rows = this.rows(week, ''); }
-    if (club) { out.me.place = rows.findIndex(r => r.id === me) + 1; out.of = rows.length; } else out.of = out.me.of;
+    if (club) { out.me.place = rows.findIndex(r => r.id === me) + 1; out.of = rows.length; out.honours = this.honours(week, club); } else out.of = out.me.of;
     return out;
+  }
+
+  // Who is best at what in a club, for whoever has solved three puzzles there. With many players and puzzles this reads a lot, so it is kept for a minute.
+  honours(week, club) {
+    const k = `honours ${week} ${club}`, kept = this.tops.get(k);
+    if (kept && kept.until > Date.now()) return kept.rows;
+    const by = new Map();
+    for (const r of this.all(`SELECT r.player, r.puzzle, r.ms, r.part, r.wrong, r.hints + r.steps + r.checks + r.rewinds AS help, r.lost FROM members m JOIN results r ON r.player = m.player WHERE m.club = ? AND r.old = 0 ${week ? 'AND r.week = ?' : ''}`, club, ...(week ? [week] : []))) {
+      const p = by.get(r.player) ?? { n: 0, timed: 0, pace: 0, sure: 0, alone: 0, lost: 0 };
+      by.set(r.player, p);
+      p.n++; p.sure += !r.wrong; p.alone += !r.help; p.lost += r.lost;
+      if (!r.part) { p.timed++; p.pace += r.ms / 60000 / Score.par[STARS[r.puzzle]]; } // three minutes for one star are as good as eighteen for five
+    }
+    const best = (enough, of) => { let top = 0, who = null; for (const [id, p] of by) if (enough(p) && of(p) > top) { top = of(p); who = id; } return who; };
+    const rows = by.size < 2 ? {} : { quick: best(p => p.timed > 2, p => p.timed / p.pace), sure: best(p => p.n > 2, p => p.sure && p.sure / p.n + p.n / 1e6), alone: best(p => p.n > 2, p => p.alone && p.alone / p.n + p.n / 1e6), lost: best(p => p.lost > 0, p => p.lost) };
+    this.tops.set(k, { rows, until: Date.now() + 60_000 });
+    return rows;
   }
 
   last(week, club) {
@@ -285,11 +311,11 @@ export class Ranking extends DurableObject {
 
   // one player, and how the two compare on the puzzles that both have solved
   player(me, a) {
-    const id = whole(a.player, 1e15), p = this.one('SELECT id, face, word, nth, points, solved, joined FROM players WHERE id = ?', id);
+    const id = whole(a.player, 1e15), p = this.one('SELECT id, face, word, nth, points, solved FROM players WHERE id = ?', id);
     if (!p) return no('player');
     const s = this.one(`SELECT COUNT(*) AS seen, COALESCE(SUM(hints + steps + checks + rewinds = 0), 0) AS alone, COALESCE(SUM(wrong = 0), 0) AS sure, COALESCE(SUM(part = 0), 0) AS timed, COALESCE(SUM(CASE WHEN part = 0 THEN ms END), 0) AS ms, COALESCE(SUM(taps), 0) AS taps FROM results WHERE player = ? AND old = 0`, id);
     const { lost, best } = this.one('SELECT COALESCE(SUM(lost), 0) AS lost, COALESCE(MAX(points), 0) AS best FROM results WHERE player = ?', id);
-    const out = { ...this.name(p), points: p.points, solved: p.solved, joined: p.joined, ...s, lost, best, place: this.place(id, 0).place, of: this.place(id, 0).of, week: this.place(id, weekOf(Date.now())) };
+    const out = { ...this.name(p), points: p.points, solved: p.solved, ...s, lost, best, place: this.place(id, 0).place, of: this.place(id, 0).of, week: this.place(id, weekOf(Date.now())) };
     if (id !== me) out.duel = this.one(`SELECT COUNT(*) AS both, COALESCE(SUM(a.points > b.points), 0) AS mine, COALESCE(SUM(a.points < b.points), 0) AS theirs FROM results a JOIN results b ON b.puzzle = a.puzzle AND b.player = ? WHERE a.player = ?`, id, me);
     return out;
   }
@@ -305,9 +331,9 @@ export class Ranking extends DurableObject {
   }
 
   clubJoin(me, a, connection, now) {
-    if (this.tooMany('code', connection, WRONG_CODES, 600_000, false)) return no('slow');
+    if (this.tooMany('code', connection, WRONG_FROM_HERE, TEN, false) || this.tooMany('club', me, WRONG_CODES, TEN, false)) return no('slow');
     const c = clean(a.code);
-    if (!this.one('SELECT 1 FROM clubs WHERE code = ?', c)) { this.tooMany('code', connection, WRONG_CODES, 600_000); return no('code'); }
+    if (!this.one('SELECT 1 FROM clubs WHERE code = ?', c)) { this.tooMany('code', connection, WRONG_FROM_HERE, TEN); this.tooMany('club', me, WRONG_CODES, TEN); return no('code'); }
     if (this.one('SELECT 1 FROM members WHERE club = ? AND player = ?', c, me)) return { club: c };
     if (this.one('SELECT COUNT(*) AS n FROM members WHERE player = ?', me).n >= CLUBS) return no('clubs');
     if (this.one('SELECT COUNT(*) AS n FROM members WHERE club = ?', c).n >= MEMBERS) return no('full');

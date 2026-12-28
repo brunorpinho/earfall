@@ -49,26 +49,29 @@ try {
   const s4 = await send(b, [run(1, { ms: 900 }), run(2, { puts: 1 }), run(3, { taps: 1 })]);
   check('what nobody can do gets the plain points only', s4.done[ids[0]].points === 100 && s4.week.points === 0 && s4.all.solved === 3, s4);
   const s5 = await send(c, [run(1, { at: Date.now() - 7 * DAY }), run(2, { at: Date.now() - 7 * DAY, old: 1 })]);
-  check('last week counts for last week', s5.week.points === 0 && s5.all.points > 220, s5);
+  const monday = Date.now() - (Math.floor((Date.now() + 3 * DAY) / (7 * DAY)) * 7 * DAY - 3 * DAY) < DAY; // until Tuesday the last results of a week may still come in
+  check('last week does not count for this week', s5.week.points === 0 && s5.all.points > 220, s5);
+  const begun = await join('Pell', 9), half = await send(begun, [run(1, { part: 1, puts: 1, ms: 900 })]);
+  check('begun with an old version: points for all but the speed, and for this week', half.done[ids[0]].points === 180 && half.week.points === 180, half);
   const wrongClock = await join('Odda', 3), s6 = await send(wrongClock, [run(1, { at: Date.now() - 400 * DAY })], { now: Date.now() - 400 * DAY });
   check('a phone with a wrong clock plays this week', s6.week.points === 220, s6);
   const odd = await send(wrongClock, [run(4, { ms: 'x', puts: 1e99, taps: -5, wrong: null, at: 'never', hand: '<b>' })]);
   check('odd values do no harm', odd.status === 200 && odd.done[ids[3]].points > 0, odd);
 
   const b1 = await board(a), all = b1.rows.map(r => r.points);
-  check('the list goes down', b1.rows.length === 4 && all.every((v, i) => !i || v <= all[i - 1]) && b1.of === 4, b1);
+  check('the list goes down', b1.rows.length === 5 && all.every((v, i) => !i || v <= all[i - 1]) && b1.of === 5, b1);
   for (const p of [a, b, c, wrongClock]) { const x = await board(p); check(`the place of ${p.face} ${p.nth} is where the list has them`, x.rows[x.me.place - 1].id === p.id && x.me.points === x.rows[x.me.place - 1].points, x.me); }
   const w = await board(a, { span: 'week' });
-  check('the list of this week', w.rows.length === 2 && w.rows[0].points >= w.rows[1].points && w.last?.id === c.id && w.ends > 0 && w.ends <= 7 * DAY, w);
-  check('everybody may look at the list, without keys', (await board(null)).rows.length === 4 && !JSON.stringify(await board(null)).includes(a.key) && !(await board(null)).me);
+  check('the list of this week', w.rows.length === 3 && w.rows[0].points >= w.rows[1].points && (monday ? w.last?.id === c.id : w.last === null) && w.ends > 0 && w.ends <= 7 * DAY, w);
+  check('everybody may look at the list, without keys', (await board(null)).rows.length === 5 && !JSON.stringify(await board(null)).includes(a.key) && !(await board(null)).me);
 
   // places among many: the tally has to agree with the list
   const crowd = []; for (let i = 0; i < 30; i++) crowd.push(join(['Tove', 'Umber', 'Pell'][i % 3], i));
   const them = await Promise.all(crowd);
   await Promise.all(them.map((p, i) => send(p, Array.from({ length: 1 + i % 7 }, (_, k) => run(1 + (i * 3 + k) % 100, { ms: 60_000 * (1 + i % 9), wrong: i % 2, lost: i % 3 ? 0 : 1 })))));
   const full = await board(a); let off = 0;
-  for (const p of them) { const x = await board(p), y = await board(p, { span: 'week' }); await sleep(0); if (x.rows.length === 34 && (x.rows[x.me.place - 1].id !== p.id || y.rows[y.me.place - 1].id !== p.id)) off++; }
-  check('thirty more, and everybody stands where the list has them', full.of === 34 && !off, { of: full.of, off });
+  for (const p of them) { const x = await board(p), y = await board(p, { span: 'week' }); await sleep(0); if (x.rows.length === 35 && (x.rows[x.me.place - 1].id !== p.id || y.rows[y.me.place - 1].id !== p.id)) off++; }
+  check('thirty more, and everybody stands where the list has them', full.of === 35 && !off, { of: full.of, off });
 
   const late = await join('Vesper', 30); await send(late, [run(80)]); const lb = await board(late);
   check('whoever has just solved something is on the list at once', lb.rows[lb.me.place - 1]?.id === late.id, lb.me); await ask('gone', late.who);
@@ -83,7 +86,7 @@ try {
   for (const p of [fast, ...eight]) await ask('gone', p.who);
   check('an unknown puzzle', (await ask('puzzle', { puzzle: '__proto__' })).error === 'puzzle');
   const card = await ask('player', { ...b.who, player: a.id });
-  check('the card of another player, and the duel', card.solved === 2 && card.alone === 1 && card.sure === 2 && card.lost === 1 && card.duel.both === 2 && card.duel.theirs === 2 && card.duel.mine === 0 && card.of === 34 && card.place > 0 && !('key' in card), card);
+  check('the card of another player, and the duel', card.solved === 2 && card.alone === 1 && card.sure === 2 && card.lost === 1 && card.duel.both === 2 && card.duel.theirs === 2 && card.duel.mine === 0 && card.of === 35 && card.place > 0 && !('key' in card), card);
   check('nobody there', (await ask('player', { ...b.who, player: 999_999 })).error === 'player');
 
   // clubs
@@ -94,6 +97,11 @@ try {
   const newcomer = await join('Yarrow', 9); await ask('club-join', { ...newcomer.who, code: club });
   const cb = await board(newcomer, { club, span: 'week' });
   check('the list of the club has everybody, also with nothing', cb.rows.length === 3 && cb.me.place === 3 && cb.rows[0].id === a.id && cb.clubs[0].n === 3 && !cb.clubs[0].mine, cb);
+  const [q1, q2] = await Promise.all([join('Eskil', 11), join('Hild', 12)]), hc = (await ask('club-new', q1.who)).club; await ask('club-join', { ...q2.who, code: hc });
+  await send(q1, [1, 2, 3].map(n => run(n, { ms: 30_000, wrong: 1, hints: 1 }))); await send(q2, [1, 2, 3].map(n => run(n, { ms: 300_000, lost: 1 })));
+  const h = (await board(q1, { club: hc })).honours;
+  check('the honours of a club', h.quick === q1.id && h.sure === q2.id && h.alone === q2.id && h.lost === q2.id, h);
+  check('nobody is honoured alone', !Object.values(cb.honours).some(Boolean), cb.honours); for (const p of [q1, q2]) await ask('gone', p.who);
   check('nobody else sees it', (await board(c, { club })).error === 'club' && (await board(null, { club })).error === 'club');
   check('only who began it sends people away', (await ask('club-remove', { ...b.who, club, player: a.id })).error === 'owner');
   const club2 = (await ask('club-remove', { ...a.who, club, player: newcomer.id })).club;
@@ -105,11 +113,14 @@ try {
   check('five clubs are enough', (await ask('club-new', c.who)).error === 'clubs' && (await ask('club-join', { ...c.who, code: club2 })).error === 'clubs');
   const guesses = []; for (let i = 0; i < 12; i++) guesses.push((await ask('club-join', { ...newcomer.who, code: `ABC${i}` }, '203.0.113.9')).error);
   check('nobody can try all codes', guesses[0] === 'code' && guesses.at(-1) === 'slow', guesses.join());
+  check('and nobody else on the same connection has to wait for it', (await ask('club-join', { ...wrongClock.who, code: club2 }, '203.0.113.9')).club === club2);
 
   // two devices
   const pair = await ask('pair', a.who), tv = await ask('link', { code: pair.code.toLowerCase() });
   check('a second device is the same player', tv.id === a.id && tv.key !== a.key && (await board({ who: { id: tv.id, key: tv.key } })).me.points === s3.all.points && (await board(a)).me.points === s3.all.points, tv);
   check('the code works once', (await ask('link', { code: pair.code })).error === 'code');
+  const more = []; for (let i = 0; i < 6; i++) more.push(await ask('link', { code: (await ask('pair', a.who)).code }));
+  check('a seventh device takes the place of one that is not used, and never of the first', (await board(a)).me && (await board({ who: { id: more[5].id, key: more[5].key } })).me);
   const changed = await ask('change', { ...a.who, face: 'Hild', word: 5 });
   check('another name, the same points', changed.face === 'Hild' && changed.nth === 1 && (await board(a)).rows.some(r => r.face === 'Hild' && r.points === s3.all.points), changed);
 
@@ -117,19 +128,19 @@ try {
   const desk = (where, more = {}) => fetch(HERE + where, { redirect: 'manual', ...more, headers: { Authorization: `Basic ${Buffer.from(`me:${PASSWORD}`).toString('base64')}` } });
   check('the numbers are not for everybody', (await fetch(`${HERE}/desk/ranking`)).status === 401 && (await fetch(`${HERE}/desk/ranking.json`)).status === 401);
   const sum = await (await desk('/desk/ranking.json')).json(), html = await (await desk('/desk/ranking')).text();
-  check('the owner sees how people play', sum.players === 35 && sum.puzzles.length > 20 && sum.puzzles[0].ms > 0 && html.includes('35 players') && !html.includes('undefined') && !html.includes('NaN'), sum);
+  check('the owner sees how people play', sum.players === 36 && sum.puzzles.length > 20 && sum.puzzles[0].ms > 0 && html.includes('36 players') && !html.includes('undefined') && !html.includes('NaN'), sum);
   await desk('/desk/player-remove', { method: 'POST', body: new URLSearchParams({ id: c.id }) });
-  check('and deletes a cheat', (await board(c)).error === 'unknown' && (await board(a)).of === 34);
+  check('and deletes a cheat', (await board(c)).error === 'unknown' && (await board(a)).of === 35);
 
   check('somebody leaves for good, and nothing is left', (await ask('gone', a.who)).gone && (await board(a)).error === 'unknown' && (await board({ who: { id: tv.id, key: tv.key } })).error === 'unknown' && !(await board(null)).rows.some(r => r.id === a.id));
   for (const p of them) await ask('gone', p.who);
-  for (const p of [b, wrongClock, newcomer]) await ask('gone', p.who);
+  for (const p of [b, wrongClock, newcomer, begun]) await ask('gone', p.who);
   const end = await (await desk('/desk/ranking.json')).json(), empty = await board(null);
   check('when all have gone the lists are empty', end.players === 0 && end.thisWeek === 0 && end.clubs === 0 && end.puzzles.length === 0 && empty.of === 0 && !empty.rows.length, end);
 
-  const joins = []; for (let i = 0; i < 21; i++) joins.push((await ask('join', { face: 'Agnes', word: 1 }, '203.0.113.7')).status);
-  check('one connection cannot bring a hundred players', joins[19] === 200 && joins[20] === 429, joins.join());
-  const calls = await Promise.all(Array.from({ length: 100 }, () => ask('board', {}, '203.0.113.8')));
+  const joins = []; for (let i = 0; i < 41; i++) joins.push((await ask('join', { face: 'Agnes', word: 1 }, '203.0.113.7')).status);
+  check('one connection cannot bring a hundred players', joins[39] === 200 && joins[40] === 429, joins.join());
+  const calls = await Promise.all(Array.from({ length: 250 }, () => ask('board', {}, '203.0.113.8')));
   check('or ask without end', calls.filter(x => x.status === 429).length === 10, calls.filter(x => x.status === 429).length);
 } catch (error) {
   bad++; console.log('BAD ', error.stack, log.slice(-2000));
