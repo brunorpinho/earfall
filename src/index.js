@@ -93,7 +93,7 @@ async function leave(request, env, ctx, desk) {
   return go('/received');
 }
 
-// An email to our own inbox. Answering it answers the buyer.
+// An email to our own inbox. Answering it answers the buyer, who then sees all of this quoted below the answer. So nothing in it is only for us.
 async function tell(env, { email, wants, message }, last) {
   try {
     await env.MAIL.send({
@@ -105,7 +105,6 @@ async function tell(env, { email, wants, message }, last) {
         `${email} wrote to the sales desk.`,
         wants.map(w => `- ${WANTS[w]}`).join('\n'),
         message || '(no message)',
-        `--\nAnswer this email, and your answer goes to ${email}.\nAll messages: https://earfallpuzzles.com/desk/messages`,
         last && `This is email number ${MAILS_PER_DAY} in 24 hours, so the desk stops sending them for now. New messages are still kept.`,
       ].filter(Boolean).join('\n\n'),
     });

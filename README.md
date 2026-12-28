@@ -18,11 +18,11 @@ python pictures.py ../earfall-app --book     # the two open pages as well
 
 This makes everything in `site/pictures/` again from the app repository, except the troll and his counter. It takes the screens from `store/pictures/` there, so they are always the same as in the shops. Run the app's own `scripts/store_pictures.py` first if the game looks different now. It needs the Python packages of the book.
 
-**When the game or the book is on sale**, change the lines "Not out yet" and "Not on sale yet" in `site/index.html` and put the link to the shop there.
+**When the game or the book is on sale**, change the lines "Not out yet" and "Not on sale yet" in `site/index.html` and put the link to the shop there. Then write to everybody at the desk who asked for it, also to those already answered: they were told that we would.
 
 ## The sales desk
 
-The form at the end of the home page. `src/index.js` keeps every message at Cloudflare, in a Durable Object, and sends it to our inbox as an email. Answering that email answers the buyer. Nothing personal is ever in this repository.
+The form at the end of the home page. `src/index.js` keeps every message at Cloudflare, in a Durable Object, and sends it to our inbox as an email. Answering that email answers the buyer, who sees it quoted below the answer. Nothing personal is ever in this repository.
 
 - **See, tick off or delete messages:** https://earfallpuzzles.com/desk/messages. The browser asks for a user name (anything will do) and a password, which is the secret `LIST_PASSWORD`.
 - **Where the emails go:** to the secret `DESK_EMAIL`. It is private, so it is only at Cloudflare and not in GitHub: `npx wrangler secret put DESK_EMAIL --name earfall-site` changes it, and a deploy leaves it alone. It has to be a verified address under Email Routing there. Sending to it is free.

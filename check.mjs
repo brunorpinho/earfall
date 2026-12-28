@@ -62,7 +62,8 @@ try {
   check('the message is kept as it was written', one.email === 'ada@example.com' && one.message === words && one.wants.join() === 'book,shop' && one.answered === null && !Number.isNaN(Date.parse(one.at)), one);
   const [mail] = await mailed(1);
   check('an email about it goes to our inbox', mail?.to === INBOX && mail.subject === 'Sales desk: the book, copies for a shop (ada@example.com)', mail);
-  check('with everything in it', mail?.text.includes(words) && mail.text.includes('- Copies for a shop, school or library') && mail.text.includes('https://earfallpuzzles.com/desk/messages'), mail);
+  check('with everything in it', mail?.text.includes(words) && mail.text.includes('- Copies for a shop, school or library'), mail);
+  check('and nothing that a buyer should not see quoted below our answer', !/desk\/messages|password/i.test(mail?.text), mail);
   await write({ email: 'bob@example.com' });
   check('an address alone is enough', (await messages())[0].email === 'bob@example.com' && (await mailed(2))[1]?.text.includes('(no message)'));
 
