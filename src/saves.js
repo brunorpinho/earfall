@@ -9,7 +9,7 @@
 //   save-gone { skey }         deletes it, for all devices
 
 const DAY = 86_400_000, UNUSED = 730 * DAY; // two years without any device, and it is deleted
-const LONG = 250_000; // letters of one copy. All hundred puzzles need about 60,000.
+const LONG = 250_000; // letters of one copy. All hundred puzzles with a mark on every square are 126,000.
 const BEGUN = 40, TEN = 10 * 60_000; // new copies from one connection, which may be a whole school
 export const DEVICES_OF_ONE = 6;
 const no = error => ({ error });
