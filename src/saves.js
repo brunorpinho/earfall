@@ -7,10 +7,13 @@
 //   save-get { skey, rev }     what is new since rev:   { rev, devices, data? }
 //   save-put { skey, rev, data }                        { rev, devices }, or { stale, rev, data } if another device was faster
 //   save-gone { skey }         deletes it, for all devices
+//
+// A copy that only one device knows is of no use once its code has expired. The app deletes it then, and what is left over goes after a day.
 
 const DAY = 86_400_000, UNUSED = 730 * DAY; // two years without any device, and it is deleted
 const LONG = 250_000; // letters of one copy. All hundred puzzles with a mark on every square are 126,000.
-const BEGUN = 40, TEN = 10 * 60_000; // new copies from one connection, which may be a whole school
+const BEGUN = 15, TEN = 10 * 60_000; // new copies from one connection, which may be a whole school
+const FULL = 4e9; // bytes. The ranking lives in the same place and must never run out of it because of copies (a Durable Object holds 10 GB)
 export const DEVICES_OF_ONE = 6;
 const no = error => ({ error });
 const text = d => (d && typeof d === 'object' && !Array.isArray(d) ? JSON.stringify(d) : '');
@@ -37,6 +40,7 @@ export class Saves {
     this.home.sql.exec('UPDATE save_keys SET used = ? WHERE hash = ?', now, hash);
     this.home.sql.exec('UPDATE saves SET used = ? WHERE id = ?', now, save);
   }
+  full() { return this.home.sql.databaseSize > FULL; }
   devices(save) { return this.home.one('SELECT COUNT(*) AS n FROM save_keys WHERE save = ?', save).n; }
 
   call(what, a, hash, fresh, connection, now) {
@@ -50,6 +54,7 @@ export class Saves {
     if (a.rev !== s.rev) return { stale: true, rev: s.rev, devices, now, data: JSON.parse(s.data) };
     const data = text(a.data);
     if (!data || data.length > LONG) return no('long');
+    if (data.length > s.data.length && this.full()) return no('slow');
     this.home.sql.exec('UPDATE saves SET rev = rev + 1, data = ?, used = ? WHERE id = ?', data, now, save);
     return { rev: s.rev + 1, devices, now };
   }
@@ -57,8 +62,10 @@ export class Saves {
   begin(a, fresh, connection, now) {
     const data = text(a.data);
     if (!data || data.length > LONG) return no('long');
+    if (this.full()) return no('slow');
     if (this.home.tooMany('save', connection, BEGUN, TEN)) return no('slow');
     for (const old of this.home.all('SELECT id FROM saves WHERE used < ? LIMIT 20', now - UNUSED)) this.gone(old.id);
+    for (const alone of this.home.all('SELECT id FROM saves s WHERE used < ? AND (SELECT COUNT(*) FROM save_keys WHERE save = s.id) < 2 ORDER BY used LIMIT 20', now - DAY)) this.gone(alone.id);
     const { id } = this.home.one('INSERT INTO saves (rev, data, used) VALUES (1, ?, ?) RETURNING id', data, now);
     this.home.sql.exec('INSERT INTO save_keys (hash, save, used) VALUES (?, ?, ?)', fresh.shash, id, now);
     return { skey: fresh.skey, rev: 1, devices: 1, now };
@@ -90,6 +97,6 @@ export class Saves {
     this.home.sql.exec('DELETE FROM save_keys WHERE save = ? AND hash NOT IN (SELECT hash FROM save_keys WHERE save = ? ORDER BY used DESC LIMIT ?)', save, save, DEVICES_OF_ONE - 1);
     this.home.sql.exec('INSERT INTO save_keys (hash, save, used) VALUES (?, ?, ?)', fresh.shash, save, now);
     const s = this.home.one('SELECT rev, data FROM saves WHERE id = ?', save);
-    return { skey: fresh.skey, rev: s.rev, data: JSON.parse(s.data), devices: this.devices(save) };
+    return { skey: fresh.skey, rev: s.rev, data: JSON.parse(s.data), devices: this.devices(save), same: old?.save === save };
   }
 }
