@@ -76,7 +76,7 @@ try {
   check('the home page has the form', home.text.includes('method="post" action="/desk"'));
   check('the home page loads Turnstile', home.text.includes('https://challenges.cloudflare.com/turnstile/v0/api.js') && /class="cf-turnstile"[^>]*data-sitekey="0x4[^"]+"[^>]*data-action="desk"/.test(home.text));
   check('and asks for nothing about testing', !/tester|test the/i.test(home.text));
-  check('the home page may send it', /form-action 'self'/.test(home.headers['content-security-policy']) && /script-src https:\/\/challenges\.cloudflare\.com/.test(home.headers['content-security-policy']) && /frame-src https:\/\/challenges\.cloudflare\.com/.test(home.headers['content-security-policy']), home.headers['content-security-policy']);
+  check('the home page may send it', /form-action 'self'/.test(home.headers['content-security-policy']) && /script-src 'self' https:\/\/challenges\.cloudflare\.com/.test(home.headers['content-security-policy']) && /frame-src https:\/\/challenges\.cloudflare\.com/.test(home.headers['content-security-policy']), home.headers['content-security-policy']);
 
   const noToken = await write({ email: 'ada@example.com', message: 'hello' }, '192.0.2.90', null);
   check('a message without a Turnstile token is refused', noToken.status === 403 && noToken.text.includes('Could not check you are human') && (await messages()).length === 0, noToken.status);
@@ -156,6 +156,43 @@ try {
   check('the right password forgives the typos before it', (await knock('203.0.113.5', PASSWORD)).status === 200);
   for (const ip of ['2001:db8:0:7::1', '2001:db8:0:7:1:2:3:4', '2001:0db8::7:0:0:0:9', '2001:db8:0:7:ffff::', '2001:db8:0:7::a:b']) await knock(ip, 'guess');
   check('one home with many IPv6 addresses is one connection', (await knock('2001:db8:0:7::ffff', PASSWORD)).status === 429 && (await knock('2001:db8:0:8::1', PASSWORD)).status === 200);
+
+  // the count of visitors
+  const PHONE = 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36', LAPTOP = 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/143.0 Safari/537.36';
+  const open = (ip, told, headers = {}) => new Promise((ok, no) => {
+    const body = typeof told === 'string' ? told : JSON.stringify({ page: '/', referrer: '', label: null, ...told });
+    const r = http.request({ host: '127.0.0.1', port: PORT, method: 'POST', path: '/seen', headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'Content-Length': Buffer.byteLength(body), Origin: HERE, 'User-Agent': PHONE, 'CF-Connecting-IP': ip, ...headers } }, a => { a.resume(); a.on('end', () => ok(a.statusCode)); });
+    r.on('error', no); r.end(body);
+  });
+  const count = async (more = '') => JSON.parse((await ask('GET', `/desk/visitors.json${more}`, { headers: key() })).text);
+  check('nobody has visited yet', (await count()).today.visitors === 0);
+  await open('192.0.2.1', { referrer: 'https://www.google.com/search?q=secret' });
+  await open('192.0.2.1', { page: '/received', referrer: `${HERE}/` });
+  await open('192.0.2.1', {}, { 'User-Agent': LAPTOP });
+  await open('192.0.2.2', { label: 'Reddit', referrer: 'https://old.reddit.com/r/puzzles' });
+  await open('192.0.2.3', { referrer: 'https://blog.example.org/a/private/page' });
+  const c = await count(), names = list => list.map(x => `${x.name} ${x.visitors}`).sort().join(', ');
+  check('four visitors opened five pages, and one of them wrote', c.today.visitors === 4 && c.today.pages === 5 && c.today.wrote === 1, JSON.stringify(c.today));
+  check('where they came from, without the rest of the address', names(c.sources) === 'Google 1, blog.example.org 1, direct 1, link: reddit 1', names(c.sources));
+  check('phones and computers', names(c.devices) === 'computer 1, phone 3', names(c.devices));
+  check('the days add up', c.days.length === 30 && c.days.at(-1).visitors === 4 && c.all.visitors === 4 && (await count('?days=7')).days.length === 7);
+  for (const [who, told, headers] of [['a robot', {}, { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' }], ['a browser of an agent', {}, { 'User-Agent': LAPTOP.replace('Chrome', 'HeadlessChrome') }], ['another website', {}, { Origin: 'https://example.org' }], ['no website', {}, { Origin: '' }], ['a page that does not exist', { page: '/<b>' }], ['nonsense', '{'], ['nothing', 'null'], ['a very long text', { label: 'x'.repeat(5000) }], ['the owner', {}, { Cookie: 'a=b; ours=1' }]]) {
+    check(`not counted: ${who}`, await open('192.0.2.9', told, headers) === 204 && (await count()).today.visitors === 4);
+  }
+  await open('192.0.2.4', { label: '<script>', referrer: 'javascript:alert(1)' });
+  const seen = await ask('GET', '/desk/visitors', { headers: { ...BROWSER, ...key(), 'User-Agent': PHONE, 'CF-Connecting-IP': '192.0.2.2' } });
+  check('the owner sees the visitors', seen.status === 200 && seen.text.includes('<h1>Visitors</h1>') && seen.text.includes('blog.example.org') && !seen.text.includes('<script'), seen.status);
+  check('that browser is not a visitor any more, not even earlier today', seen.headers['set-cookie']?.[0].startsWith('ours=1;') && seen.headers['set-cookie'][0].includes('HttpOnly') && !(await count()).sources.some(x => x.name === 'link: reddit'));
+  for (const headers of [{}, key('guess')]) for (const where of ['/desk/visitors', '/desk/visitors.json']) {
+    const a = await ask('GET', where, { headers: { ...BROWSER, ...headers, 'CF-Connecting-IP': '203.0.113.77' } });
+    check(`${where} is closed to strangers`, a.status === 401 && !a.headers['set-cookie'] && !a.text.includes('blog.example.org'), a.status);
+  }
+  for (let i = 0; i < 40; i++) await open('198.51.100.9', {}, { 'User-Agent': `${PHONE} ${i}` });
+  check('one connection cannot invent more than thirty visitors a minute', (await count()).today.visitors === 34, (await count()).today.visitors);
+  for (const where of ['/', '/what-we-keep', '/received']) {
+    const a = await ask('GET', where, { headers: BROWSER });
+    check(`${where} is counted, and its own rules allow that`, a.text.includes('src="/seen.js"') && a.headers['content-security-policy'].includes("script-src 'self'") && a.headers['content-security-policy'].includes("connect-src 'self'"));
+  }
 
   const visit = await ask('GET', '/desk', { headers: BROWSER });
   check('opening /desk leads to the desk', visit.status === 303 && visit.to === '/#desk');

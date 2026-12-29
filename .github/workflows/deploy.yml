@@ -56,4 +56,7 @@ jobs:
           test "$(curl -sS -o /dev/null -w '%{http_code}' https://earfallpuzzles.com/desk/messages)" = 401
           test "$(curl -sS -o /dev/null -w '%{http_code}' -d 'email=test@example.com' https://earfallpuzzles.com/desk)" = 403
           test "$(curl -sS -o /dev/null -w '%{http_code}' https://earfallpuzzles.com/desk/ranking)" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' https://earfallpuzzles.com/desk/visitors)" = 401
+          curl -fsS https://earfallpuzzles.com/ | grep -q 'src="/seen.js"'
+          test "$(curl -sS --retry 5 --retry-all-errors -o /dev/null -w '%{http_code}' -X POST https://earfallpuzzles.com/seen)" = 204      # not counted: it does not come from our own page
           curl -fsS --retry 5 --retry-all-errors -d '{"span":"week"}' https://earfallpuzzles.com/rank/board | grep -q '"rows"'      # right after the very first deploy the ranking may need a moment

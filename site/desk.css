@@ -1,0 +1,30 @@
+/* The count of visitors behind the desk. Only the owner sees it. */
+.count nav{display:flex;gap:22px;margin-bottom:18px;font-size:19px}
+.count main{max-width:760px}
+.count td,.count th,.tiles b{font-variant-numeric:lining-nums tabular-nums}
+.tiles{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0 14px}
+.tiles li{padding:12px 14px;border:2.5px solid var(--ink);border-radius:6px 9px 5px 10px;background:#fffaf0}
+.tiles b,.tiles span{display:block}
+.tiles b{font-size:42px;line-height:1.1}
+.tiles span{font-size:17px;line-height:1.3}
+.span a,.span b{display:inline-block;padding:8px 6px}
+.days{display:block;width:100%;height:auto;margin:10px 0 14px;overflow:visible}
+.days path{fill:var(--red)}
+.days .floor{fill:none;stroke:var(--ink);stroke-opacity:.35}
+.days .hit{fill:transparent}
+.days g:hover .hit{fill:#2a213014}
+.days text{font:500 17px Alegreya,serif;fill:var(--ink)}
+.count table{width:100%;border-collapse:collapse}
+.count td,.count th{padding:5px 0;text-align:right;vertical-align:top}
+.count td:first-child,.count th:first-child{text-align:left;overflow-wrap:anywhere}
+.lists td:last-child{width:2.6em}
+meter{display:block;width:100%;height:7px;margin-top:2px;appearance:none;border:0;background:none}
+meter::-webkit-meter-inner-element{display:block}
+meter::-webkit-meter-bar{height:7px;border:0;border-radius:4px;background:#2a21301a}
+meter::-webkit-meter-optimum-value{background:var(--red);border-radius:4px}
+@supports (-moz-appearance:none){meter{background:#2a21301a;border-radius:4px}}
+meter::-moz-meter-bar{background:var(--red);border-radius:4px}
+details{margin-top:28px}
+summary{cursor:pointer;font-weight:700;padding:8px 0}
+@media (max-width:480px){.days text{font-size:28px}}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(4,1fr)}.lists{display:grid;grid-template-columns:2fr 1.2fr 1.2fr;gap:28px}}
