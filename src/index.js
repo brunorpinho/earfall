@@ -203,7 +203,7 @@ async function behind(request, url, desk, ranking, visitors) {
   if (url.pathname === '/desk/visitors' || url.pathname === '/desk/visitors.json') {
     const days = Number(url.searchParams.get('days')), count = await visitors.summary([7, 30, 90].includes(days) ? days : 30);
     if (url.pathname.endsWith('.json')) return Response.json(count, { headers: { 'Cache-Control': 'no-store' } });
-    return page(200, 'Visitors', visitorsPage(count), { Refresh: '300' }, '<meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/desk.css"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'); // left open, it stays up to date
+    return page(200, 'Visitors', visitorsPage(count), { Refresh: '300' }, '<meta name="color-scheme" content="dark"><link rel="stylesheet" href="/desk.css"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'); // left open, it stays up to date
   }
   const all = await desk.messages();
   if (url.pathname === '/desk/messages.json') {

@@ -1,6 +1,5 @@
 /* The count of visitors behind the desk. Only the owner sees it, so it is a plain page of numbers and does not look like the game. */
-:root{color-scheme:light dark;--page:#f6f7f9;--card:#fff;--ink:#16181d;--soft:#5b616e;--line:#e3e6eb;--blue:#257de0}
-@media (prefers-color-scheme:dark){:root{--page:#111214;--card:#1a1a19;--ink:#f2f3f5;--soft:#a5abb6;--line:#303238;--blue:#338ced}}
+:root{color-scheme:dark;--page:#111214;--card:#1a1a19;--ink:#f2f3f5;--soft:#a5abb6;--line:#303238;--blue:#338ced}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--page)}
 main{max-width:1080px;margin:0 auto;padding:16px 16px 48px}
