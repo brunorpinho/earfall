@@ -20,6 +20,8 @@ jobs:
           node-version: 24
       - name: Try the sales desk on a copy of the site
         run: node check.mjs
+      - name: Play against the ranking on a copy of the site
+        run: node check-ranking.mjs
 
   deploy:
     needs: check
@@ -53,3 +55,5 @@ jobs:
           curl -fsS https://earfallpuzzles.com/privacy | grep -q 'Earfall privacy policy'
           test "$(curl -sS -o /dev/null -w '%{http_code}' https://earfallpuzzles.com/desk/messages)" = 401
           test "$(curl -sS -o /dev/null -w '%{http_code}' -d 'email=test@example.com' https://earfallpuzzles.com/desk)" = 403
+          test "$(curl -sS -o /dev/null -w '%{http_code}' https://earfallpuzzles.com/desk/ranking)" = 401
+          curl -fsS --retry 5 --retry-all-errors -d '{"span":"week"}' https://earfallpuzzles.com/rank/board | grep -q '"rows"'      # right after the very first deploy the ranking may need a moment

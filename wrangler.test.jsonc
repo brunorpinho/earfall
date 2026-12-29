@@ -1,0 +1,10 @@
+// A second Worker with only the ranking, for the test version of the game. See src/test.js.
+{
+  "name": "earfall-ranking-test",
+  "main": "src/test.js",
+  "compatibility_date": "2026-05-03",
+  "durable_objects": { "bindings": [{ "name": "RANKING", "class_name": "Ranking" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ranking"] }],
+  "workers_dev": true,
+  "preview_urls": false
+}
