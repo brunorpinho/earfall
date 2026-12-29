@@ -121,6 +121,29 @@ try {
   check('the code works once', (await ask('link', { code: pair.code })).error === 'code');
   const more = []; for (let i = 0; i < 6; i++) more.push(await ask('link', { code: (await ask('pair', a.who)).code }));
   check('a seventh device takes the place of one that is not used, and never of the first', (await board(a)).me && (await board({ who: { id: more[5].id, key: more[5].key } })).me);
+
+  // the same progress on two devices
+  const data = { v: 1, done: [ids[0]] }, one = await ask('save-new', { data }), get = (s, rev = 0) => ask('save-get', { skey: s.skey, rev }), put = (s, rev, d) => ask('save-put', { skey: s.skey, rev, data: d });
+  check('a copy of the progress begins', one.rev === 1 && one.skey?.length === 48 && !(await get(one, 1)).data && (await get(one)).data.done[0] === ids[0], one);
+  check('without its secret there is nothing', (await get({ skey: 'x' })).error === 'nosave' && (await get({})).status === 401 && (await put({}, 1, data)).error === 'nosave' && (await ask('save-gone', {})).error === 'nosave' && (await ask('pair', {})).error === 'unknown');
+  const only = await ask('link', { code: (await ask('pair', { skey: one.skey })).code });
+  check('a code for the progress alone brings no player', only.save.data.done[0] === ids[0] && only.save.devices === 2 && !only.id && !only.key, only);
+  const w1 = await put(one, 1, { v: 1, done: ids.slice(0, 2) }), w2 = await put(only.save, 1, { v: 1, done: [ids[5]] });
+  check('nobody writes over what they have not seen', w1.rev === 2 && w2.stale && w2.rev === 2 && w2.data.done.length === 2 && (await put(only.save, 2, { v: 1, done: ids.slice(0, 3) })).rev === 3 && (await get(one, 2)).data.done.length === 3, w2);
+  const race = await Promise.all(Array.from({ length: 10 }, (_, i) => put(one, 3, { v: 1, n: i })));
+  check('of ten at the same moment one wins', race.filter(x => x.rev === 4 && !x.stale).length === 1 && race.filter(x => x.stale).length === 9, race);
+  const both = await ask('link', { code: (await ask('pair', { ...a.who, skey: one.skey })).code });
+  check('one code brings the player and the progress', both.id === a.id && both.key && both.save.devices === 3 && both.key !== both.save.skey, both);
+  check('a secret of one is none of the other', (await get({ skey: both.key })).error === 'nosave' && (await board({ who: { id: a.id, key: both.save.skey } })).error === 'unknown');
+  const other = await ask('save-new', { data }), moved = await ask('link', { code: (await ask('pair', { skey: one.skey })).code, skey: other.skey });
+  check('whoever goes over to another copy leaves none behind', moved.save.devices === 4 && (await get(other)).error === 'nosave');
+  const again = await ask('link', { code: (await ask('pair', { skey: moved.save.skey })).code, skey: moved.save.skey });
+  check('a code typed on the same device harms nothing', again.save.devices === 4 && (await get(again.save)).rev === 4, again);
+  const many = []; for (let i = 0; i < 6; i++) many.push((await ask('link', { code: (await ask('pair', { skey: one.skey })).code })).save);
+  check('six devices, and the one that asks stays', (await get(one)).devices === 6 && (await get(many[5])).devices === 6);
+  check('no nonsense, nothing endless', (await put(one, 4, 'x')).error === 'long' && (await put(one, 4, [1])).error === 'long' && (await put(one, 4, { x: 'y'.repeat(260_000) })).error === 'long' && (await put(one, 4, { x: 'y'.repeat(310_000) })).status === 413);
+  check('stopped on one, gone for all', (await ask('save-gone', { skey: many[5].skey })).gone && (await get(one)).error === 'nosave' && (await board(a)).me);
+
   const changed = await ask('change', { ...a.who, face: 'Hild', word: 5 });
   check('another name, the same points', changed.face === 'Hild' && changed.nth === 1 && (await board(a)).rows.some(r => r.face === 'Hild' && r.points === s3.all.points), changed);
 
