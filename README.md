@@ -51,7 +51,8 @@ curl -u desk:PASSWORD -d id=12 https://earfallpuzzles.com/desk/remove           
 - **New puzzles in the game:** `node puzzles.mjs ../earfall-app` writes `src/puzzles.js` again. Do that, and deploy, before the new version of the game goes out.
 - **The points** are in `src/score.js`, and the same file is `www/score.js` in the app repository. Change both.
 - **Try it:** `node check-ranking.mjs`. GitHub does the same before every deploy.
-- **The test version of the game** has a ranking of its own, in a second Worker: `npx wrangler@4.86.0 deploy -c wrangler.test.jsonc`. Deploy it by hand after a change to `src/ranking.js`.
+- **The same progress on several devices:** `src/saves.js` keeps a copy of the progress of whoever connects two devices, under a secret that only those devices know. It lives in the same Durable Object as the ranking, because one code brings both along. The first lines of the file name every request.
+- **The test version of the game** has a ranking of its own, in a second Worker: `npx wrangler@4.86.0 deploy -c wrangler.test.jsonc`. Deploy it by hand after a change to `src/ranking.js` or `src/saves.js`.
 - **How much it can carry:** a solved puzzle is one request, and so is a look at a list. Cloudflare's free plan has 100,000 requests a day for the whole account and stops until midnight UTC when they are used up; the game then keeps the points and sends them later. Workers Paid (US$5 a month) takes that limit away.
 
 ## Addresses for Google Play

@@ -4,17 +4,19 @@
 //
 //   POST /rank/<what>   with JSON. The app sends it as plain text, so that no browser has to ask first whether it may (CORS).
 //
-// what: join, send, board, puzzle, player, change, club-new, club-join, club-leave, club-remove, pair, link, gone. See Ranking below.
+// what begins with save- is the same progress on several devices: src/saves.js. `skey` is the secret for that.
+// The others: join, send, board, puzzle, player, change, club-new, club-join, club-leave, club-remove, pair, link, drop, gone. See Ranking below.
 // `id` is the public number of a player, `key` the secret that only their phones know. Here is only its SHA-256.
 
 import { DurableObject } from 'cloudflare:workers';
 import { PUZZLES } from './puzzles.js';
+import { DEVICES_OF_ONE, Saves } from './saves.js';
 import { Score } from './score.js';
 
 export const FACES = ['Agnes', 'Borrik', 'Dagna', 'Eskil', 'Fennick', 'Grusk', 'Hild', 'Ilvane', 'Jory', 'Kettil', 'Lotte', 'Mossgut', 'Nestor', 'Odda', 'Pell', 'Quillon', 'Rurik', 'Sable', 'Tove', 'Umber', 'Vesper', 'Wystan', 'Xanthe', 'Yarrow', 'Zilla'];
 export const WORDS = 48; // how many nicknames the app has in T.epithets
 const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'.replace(/[LU]/g, ''); // nothing that looks like something else
-const TOP = 50, CLUBS = 5, MEMBERS = 50, KEYS = 6; // rows of a list, clubs for one player, players in one club, phones and TVs of one player
+const TOP = 50, CLUBS = 5, MEMBERS = 50, KEYS = DEVICES_OF_ONE; // rows of a list, clubs for one player, players in one club, phones and TVs of one player
 const DAY = 86_400_000, WEEK = 7 * DAY, PAIR_FOR = 15 * 60_000;
 const TEN = 10 * 60_000, GRACE = DAY; // how long a connection is remembered; how long after a week its last results may still come in
 const JOINS = 40, CALLS_PER_MINUTE = 240, WRONG_FROM_HERE = 60; // for one connection, which may be a whole school
@@ -65,6 +67,7 @@ export class Ranking extends DurableObject {
       CREATE TABLE IF NOT EXISTS members (club TEXT NOT NULL, player INTEGER NOT NULL, joined INTEGER NOT NULL, PRIMARY KEY (club, player)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS members_player ON members (player);
       CREATE TABLE IF NOT EXISTS pairs (code TEXT PRIMARY KEY, player INTEGER NOT NULL, until INTEGER NOT NULL) WITHOUT ROWID;`);
+    this.saves = new Saves(this);
     this.counts = new Map(); // what a connection has done lately. Only in memory, never stored.
     this.tops = new Map(); // the first rows of the big lists, for a few seconds
   }
@@ -84,16 +87,19 @@ export class Ranking extends DurableObject {
   }
 
   // The one way in. hash belongs to the key that came along; `fresh` is a new key and its hash, for whoever needs one.
-  call(what, a, hash, fresh, connection) {
+  // shash belongs to the secret of a copy of the progress.
+  call(what, a, hash, fresh, connection, shash) {
     if (this.tooMany('call', connection, CALLS_PER_MINUTE, 60_000)) return no('slow');
     const now = Date.now();
     if (what === 'join') return this.join(a, fresh, connection, now);
-    if (what === 'link') return this.link(a, fresh, connection, now);
+    if (what === 'link') return this.link(a, fresh, connection, now, shash, hash);
+    if (what.startsWith('save-')) return this.saves.call(what, a, shash, fresh, connection, now);
     const known = hash ? this.one('SELECT player, used FROM keys WHERE hash = ?', hash) : null, me = known && known.player === a.id ? known.player : 0;
     if (a.key && !me) return no('unknown'); // the player was deleted, perhaps on another phone
     if (me && now - known.used > DAY) this.sql.exec('UPDATE keys SET used = ? WHERE hash = ?', now, hash);
     if (what === 'board') return this.board(me, a, now);
     if (what === 'puzzle') return this.puzzle(me, a);
+    if (what === 'pair') return this.pair(me, hash, now, shash);
     if (!me) return no('unknown');
     switch (what) {
       case 'send': return this.send(me, a, now);
@@ -103,7 +109,7 @@ export class Ranking extends DurableObject {
       case 'club-join': return this.clubJoin(me, a, connection, now);
       case 'club-leave': return this.clubLeave(me, me, a);
       case 'club-remove': return this.clubLeave(me, whole(a.player, 1e15), a);
-      case 'pair': return this.pair(me, hash, now);
+      case 'drop': this.sql.exec('DELETE FROM keys WHERE hash = ?', hash); return { dropped: true }; // this device stays somebody else
       case 'gone': return this.gone(me);
     }
     return no('what');
@@ -142,24 +148,39 @@ export class Ranking extends DurableObject {
     return this.self(me);
   }
 
-  // the same player on a second phone or on a TV: one shows a code, the other one types it
-  pair(me, hash, now) {
-    this.sql.exec('UPDATE keys SET used = ? WHERE hash = ?', now + 1, hash); // the one that asks is certainly in use, so it is not the one that has to make room
-    this.sql.exec('DELETE FROM pairs WHERE until < ? OR player = ?', now, me);
-    const c = code(8);
-    this.sql.exec('INSERT INTO pairs (code, player, until) VALUES (?, ?, ?)', c, me, now + PAIR_FOR);
-    return { code: c, until: now + PAIR_FOR };
+  // Another phone or a TV: one shows a code, the other one types it. The code brings along what the first one has: a player, a copy of the progress, or both.
+  pair(me, hash, now, shash) {
+    const save = this.saves.of(shash, now);
+    if (shash && !save) return no('nosave');
+    if (!me && !save) return no('unknown');
+    const c = code(8), until = now + PAIR_FOR;
+    if (me) {
+      this.sql.exec('UPDATE keys SET used = ? WHERE hash = ?', now + 1, hash); // the one that asks is certainly in use, so it is not the one that has to make room
+      this.sql.exec('DELETE FROM pairs WHERE until < ? OR player = ?', now, me);
+      this.sql.exec('INSERT INTO pairs (code, player, until) VALUES (?, ?, ?)', c, me, until);
+    }
+    if (save) this.saves.pair(save, shash, c, until, now);
+    return { code: c, until };
   }
 
-  link(a, fresh, connection, now) {
+  link(a, fresh, connection, now, shash, hash) {
     if (this.tooMany('code', connection, WRONG_FROM_HERE, TEN, false)) return no('slow');
-    const p = this.one('SELECT player FROM pairs WHERE code = ? AND until > ?', clean(a.code), now);
-    if (!p) { this.tooMany('code', connection, WRONG_FROM_HERE, TEN); return no('code'); }
-    this.sql.exec('DELETE FROM pairs WHERE code = ?', clean(a.code));
-    // a seventh device takes the place of the one that has not been used for the longest time
-    this.sql.exec('DELETE FROM keys WHERE player = ? AND hash NOT IN (SELECT hash FROM keys WHERE player = ? ORDER BY used DESC LIMIT ?)', p.player, p.player, KEYS - 1);
-    this.sql.exec('INSERT INTO keys (hash, player, used) VALUES (?, ?, ?)', fresh.hash, p.player, now);
-    return { ...this.self(p.player), key: fresh.key };
+    // `sync` says that the app knows about copies. One that does not would not know what to do with it
+    const c = clean(a.code), p = this.one('SELECT player FROM pairs WHERE code = ? AND until > ?', c, now), save = a.sync ? this.saves.paired(c, now) : 0;
+    if (!p && !save) { this.tooMany('code', connection, WRONG_FROM_HERE, TEN); return no('code'); }
+    const out = { now };
+    if (p) {
+      this.sql.exec('DELETE FROM pairs WHERE code = ?', c);
+      if (hash && this.one('SELECT player FROM keys WHERE hash = ?', hash)?.player === p.player) Object.assign(out, this.self(p.player), { key: a.key }); // this device has the player already, and keeps its key
+      else {
+        // a seventh device takes the place of the one that has not been used for the longest time
+        this.sql.exec('DELETE FROM keys WHERE player = ? AND hash NOT IN (SELECT hash FROM keys WHERE player = ? ORDER BY used DESC LIMIT ?)', p.player, p.player, KEYS - 1);
+        this.sql.exec('INSERT INTO keys (hash, player, used) VALUES (?, ?, ?)', fresh.hash, p.player, now);
+        Object.assign(out, this.self(p.player), { key: fresh.key });
+      }
+    }
+    if (save) out.save = this.saves.link(save, c, shash, fresh, now);
+    return out;
   }
 
   gone(me) {
@@ -216,6 +237,9 @@ export class Ranking extends DurableObject {
         done[run.id] = { points: before.points, first: false };
         continue;
       }
+      // Devices share their puzzles, and may still be two players. Every solution counts for one of them, the one that had it first (`by`), as long as that player exists.
+      const by = whole(run.by, 1e15);
+      if (by && by !== me && this.one('SELECT 1 FROM results WHERE player = ? AND puzzle = ?', by, number)) { done[run.id] = { points: 0, first: false, other: true }; continue; }
       // Nobody can do it like this, so the time and the rest of it are not believed. The puzzle itself still counts.
       // A puzzle that was begun before the game could measure had people on it already, so there it says nothing.
       if (!r.old && !r.part && (r.ms < people * 700 || r.puts < people || r.taps < r.puts)) Object.assign(r, { old: 1 });
@@ -362,7 +386,7 @@ export class Ranking extends DurableObject {
   summary() {
     const week = weekOf(Date.now());
     return {
-      players: this.one('SELECT COUNT(*) AS n FROM players').n, thisWeek: this.one('SELECT COUNT(*) AS n FROM weeks WHERE week = ?', week).n, clubs: this.one('SELECT COUNT(*) AS n FROM clubs').n,
+      players: this.one('SELECT COUNT(*) AS n FROM players').n, shared: this.one('SELECT COUNT(*) AS n FROM (SELECT save FROM save_keys GROUP BY save HAVING COUNT(*) > 1)').n, thisWeek: this.one('SELECT COUNT(*) AS n FROM weeks WHERE week = ?', week).n, clubs: this.one('SELECT COUNT(*) AS n FROM clubs').n,
       languages: this.all('SELECT lang, COUNT(*) AS n FROM players GROUP BY lang ORDER BY n DESC'), devices: this.all('SELECT device, COUNT(*) AS n FROM players GROUP BY device ORDER BY n DESC'),
       top: this.all(`SELECT id, face, word, nth, points, solved, joined, seen FROM players ORDER BY points DESC, reached LIMIT ${TOP}`).map(p => ({ ...this.name(p), points: p.points, solved: p.solved, joined: p.joined, seen: p.seen })),
       puzzles: this.all(`SELECT puzzle, COUNT(*) AS solved, SUM(old = 0) AS measured, ${['ms', 'first', 'days', 'opens', 'taps', 'puts', 'wrong', 'clash', 'maybes', 'crosses', 'undos', 'restarts', 'hints', 'steps', 'checks', 'rewinds', 'clues', 'misses'].map(f => `ROUND(AVG(CASE WHEN old = 0${/^(ms|first|days)$/.test(f) ? ' AND part = 0' : ''} THEN ${f} END), 1) AS ${f}`).join(', ')},
@@ -372,23 +396,25 @@ export class Ranking extends DurableObject {
 }
 
 const hash = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
-const STATUS = { unknown: 401, owner: 403, slow: 429, broken: 500 };
+const secret = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+const STATUS = { unknown: 401, nosave: 401, owner: 403, slow: 429, broken: 500 };
 const HEADERS = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }; // anybody may ask: a key is needed for everything that matters, and there are no cookies
 const answer = (body, status = body.error ? STATUS[body.error] ?? 400 : 200) => Response.json(body, { status, headers: HEADERS });
 
 export async function rank(request, url, env, connection) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...HEADERS, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
   if (request.method !== 'POST') return answer(no('what'), 405);
-  if (+(request.headers.get('Content-Length') ?? 0) > 100_000) return answer(no('long'), 413);
+  const what = url.pathname.slice('/rank/'.length), longest = what.startsWith('save-') ? 300_000 : 100_000;
+  if (+(request.headers.get('Content-Length') ?? 0) > longest) return answer(no('long'), 413);
   try {
     const text = await request.text();
-    if (text.length > 100_000) return answer(no('long'), 413);
+    if (text.length > longest) return answer(no('long'), 413);
     let a; try { a = JSON.parse(text); } catch { return answer(no('json')); }
     if (!a || typeof a !== 'object' || Array.isArray(a)) return answer(no('json'));
-    const what = url.pathname.slice('/rank/'.length);
     let fresh = null;
-    if (what === 'join' || what === 'link') { const key = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join(''); fresh = { key, hash: await hash(key) }; }
-    return answer(await env.RANKING.get(env.RANKING.idFromName('all')).call(what, a, typeof a.key === 'string' && a.key ? await hash(a.key) : null, fresh, connection));
+    if (what === 'join' || what === 'link' || what === 'save-new') { const [key, skey] = [secret(), secret()]; fresh = { key, hash: await hash(key), skey, shash: await hash(skey) }; }
+    const known = k => (typeof k === 'string' && k ? hash(k) : null);
+    return answer(await env.RANKING.get(env.RANKING.idFromName('all')).call(what, a, await known(a.key), fresh, connection, await known(a.skey)));
   } catch (error) {
     console.error('the ranking failed', error);
     return answer(no('broken'));
