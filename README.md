@@ -16,7 +16,7 @@ python pictures.py ../earfall-app            # the screens, the castle and the c
 python pictures.py ../earfall-app --book     # the two open pages as well
 ```
 
-This makes everything in `site/pictures/` again from the app repository, except the troll and his counter. It takes the screens from `store/pictures/` there, so they are always the same as in the shops. Run the app's own `scripts/store_pictures.py` first if the game looks different now. It needs the Python packages of the book.
+This makes everything in `site/pictures/` again from the app repository, except the troll and his counter. The troll comes from `art/repairs/cutout.py` there, and has to be cut out again if he has changed in the castle. It takes the screens from `store/pictures/` there, so they are always the same as in the shops. Run the app's own `scripts/store_pictures.py` first if the game looks different now. It needs the Python packages of the book.
 
 **When the game or the book is on sale**, change the lines "Not out yet" and "Not on sale yet" in `site/index.html` and put the link to the shop there. Then write to everybody at the desk who asked for it, also to those already answered: they were told that we would.
 

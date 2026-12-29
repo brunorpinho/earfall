@@ -5,8 +5,8 @@
     python pictures.py ../earfall-app --book     the two open pages as well; it draws the whole book first, two minutes
 
 It needs the Python packages of the book (its .venv has them) and a checkout of the app that is up to date.
-Nothing is drawn here: it cuts, scales and joins what is in art/, store/ and www/. The troll and the counter are the exception. They were cut by hand
-out of the largest copy of the castle picture on 27 December 2026 and are in site/pictures/ only."""
+Nothing is drawn here: it cuts, scales and joins what is in art/, store/ and www/. The troll and the counter are the exception, and are in site/pictures/
+only. art/repairs/cutout.py in the app's repository cuts the troll out of the largest copy of the castle; the counter was cut by hand on 27 December 2026."""
 import os
 import shutil
 import sys
