@@ -112,27 +112,26 @@ export function visitorsPage(s) {
   const n = x => x.toLocaleString('en-CA'), many = (x, one) => `${n(x)} ${one}${x === 1 ? '' : 's'}`;
   const nice = (day, more) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric', ...more }).format(new Date(`${day}T00:00:00Z`));
   const country = new Intl.DisplayNames('en', { type: 'region' });
-  const tile = (name, t) => `<li><span>${name}</span><b>${n(t.visitors)}</b><span>${many(t.pages, 'page')}</span></li>`;
+  const tile = (name, t) => `<li><span>${name}</span><b>${n(t.visitors)}</b><span>${many(t.pages, 'page view')}</span></li>`;
 
-  const W = 700, H = 200, top = 22, slot = W / s.span, bar = Math.min(24, slot - 2), most = Math.max(...s.days.map(d => d.visitors));
-  const peak = s.days.findLastIndex(d => d.visitors === most && most);
+  // The chart is stretched to the width of the page, so all of its words stand outside of it.
+  const W = 1000, H = 200, slot = W / s.span, bar = slot * .72, most = Math.max(...s.days.map(d => d.visitors), 1);
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(x => x * 4 >= most) ?? 10_000, high = step * Math.min(4, Math.ceil(most / step)) || step;
+  const ticks = Array.from({ length: high / step + 1 }, (_, i) => high - i * step);
+  const lines = ticks.map(t => `<path class="line" d="M0 ${H - t / high * H}H${W}"/>`).join('');
   const bars = s.days.map((d, i) => {
-    const h = most ? d.visitors / most * (H - top) : 0, x = i * slot + (slot - bar) / 2, r = Math.min(4, h, bar / 2), y = H - h;
-    const words = `${nice(d.day, { weekday: 'short' })}: ${many(d.visitors, 'visitor')}, ${many(d.pages, 'page')}`;
-    return `<g><title>${words}</title><rect class="hit" x="${i * slot}" y="0" width="${slot}" height="${H}"/>${h ? `<path d="M${x} ${H}V${y + r}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}V${H}z"/>` : ''}${i === peak ? `<text x="${Math.min(W - 16, Math.max(16, x + bar / 2))}" y="${y - 7}" text-anchor="middle">${n(d.visitors)}</text>` : ''}</g>`;
+    const h = d.visitors / high * H;
+    return `<g><title>${nice(d.day, { weekday: 'short' })}: ${many(d.visitors, 'visitor')}, ${many(d.pages, 'page view')}</title><rect class="hit" x="${i * slot}" y="0" width="${slot}" height="${H}"/><rect class="bar" x="${i * slot + (slot - bar) / 2}" y="${H - h}" width="${bar}" height="${h}"/></g>`;
   }).join('');
-  const chart = `<svg class="days" viewBox="0 0 ${W} ${H + 36}" role="img" aria-label="Visitors on each of the last ${s.span} days. The numbers are in the table below."><path class="floor" d="M0 ${H}H${W}"/>${bars}<text x="0" y="${H + 30}">${nice(s.days[0].day)}</text><text x="${W}" y="${H + 30}" text-anchor="end">today</text></svg>`;
+  const chart = `<div class="chart"><div class="ticks" aria-hidden="true">${ticks.map(t => `<span>${n(t)}</span>`).join('')}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Visitors on each of the last ${s.span} days. The numbers are in the table below.">${lines}${bars}</svg><div class="dates" aria-hidden="true"><span>${nice(s.days[0].day)}</span><span>${nice(s.days[Math.floor(s.span / 2)].day)}</span><span>Today</span></div></div>`;
 
-  const list = (title, rows, name) => `<section><h2>${title}</h2>${rows.length ? `<table>${rows.map(r => `<tr><td>${name(r.name)}<meter min="0" max="${s.all.visitors}" value="${r.visitors}"></meter></td><td>${n(r.visitors)}</td></tr>`).join('')}</table>` : '<p>Nobody yet.</p>'}</section>`;
+  const list = (title, rows, name) => `<section class="card"><h2>${title}</h2>${rows.length ? `<table>${rows.map(r => `<tr><td>${name(r.name)}<meter min="0" max="${s.all.visitors}" value="${r.visitors}"></meter></td><td>${n(r.visitors)}</td><td>${Math.round(r.visitors / s.all.visitors * 100)}%</td></tr>`).join('')}</table>` : '<p>No visitors yet</p>'}</section>`;
   const clock = s.last && new Intl.DateTimeFormat('en-CA', { timeZone: s.zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(s.last);
-  return `<body class="plain count"><main><nav><a href="/desk/messages">Messages</a><b>Visitors</b><a href="/desk/ranking">Ranking</a></nav>
-<h1>Visitors</h1>
-<p>${clock ? `The last one was here at ${clock}.` : 'Nobody has been here today yet.'}${s.began ? ` Counting since ${nice(s.began, { year: 'numeric' })}.` : ''}</p>
-<ul class="tiles">${tile('Today', s.today)}${tile('Yesterday', s.yesterday)}${tile('Last 7 days', s.week)}${tile(`Last ${s.span} days`, s.all)}</ul>
-<p class="span">Show ${[7, 30, 90].map(d => d === s.span ? `<b>${d} days</b>` : `<a href="/desk/visitors?days=${d}">${d} days</a>`).join(' ')}</p>
-<h2>Visitors per day</h2>${chart}
-<p>${many(s.all.wrote, 'visitor')} of these ${n(s.all.visitors)} wrote to the sales desk.</p>
-<div class="lists">${list('Where they came from', s.sources, x => x === 'direct' ? 'Typed the address, or unknown' : x)}${list('Countries', s.countries, x => x ? country.of(x) : 'Unknown')}${list('Devices', s.devices, x => x[0].toUpperCase() + x.slice(1))}</div>
-<details><summary>Every day in numbers</summary><table><tr><th>Day</th><th>Visitors</th><th>Pages</th><th>Wrote</th></tr>${s.days.toReversed().map(d => `<tr><td>${nice(d.day, { weekday: 'short' })}</td><td>${n(d.visitors)}</td><td>${n(d.pages)}</td><td>${n(d.wrote)}</td></tr>`).join('')}</table></details>
-<p class="small">Somebody who comes back on another day counts again. Robots are left out as far as we can tell, and so is every browser that has opened this desk. To see which post or message brings people, share a link with a label: earfallpuzzles.com/?from=reddit</p></main></body>`;
+  return `<body><main><nav><b>Visitors</b><a href="/desk/messages">Messages</a><a href="/desk/ranking">Ranking</a></nav>
+<header><div><h1>earfallpuzzles.com</h1><p>${clock ? `Last visit today at ${clock}` : 'No visits today yet'}${s.began ? `. Counting since ${nice(s.began, { year: 'numeric' })}` : ''}</p></div>
+<p class="span">${[7, 30, 90].map(d => d === s.span ? `<b>${d} days</b>` : `<a href="/desk/visitors?days=${d}">${d} days</a>`).join('')}</p></header>
+<ul class="tiles">${tile('Today', s.today)}${tile('Yesterday', s.yesterday)}${s.span === 7 ? '' : tile('Last 7 days', s.week)}${tile(`Last ${s.span} days`, s.all)}<li><span>Wrote to the desk</span><b>${n(s.all.wrote)}</b><span>in ${s.span} days</span></li></ul>
+<section class="card"><h2>Visitors per day</h2>${chart}<details><summary>Show as a table</summary><table><tr><th>Day</th><th>Visitors</th><th>Page views</th><th>Wrote</th></tr>${s.days.toReversed().map(d => `<tr><td>${nice(d.day, { weekday: 'short' })}</td><td>${n(d.visitors)}</td><td>${n(d.pages)}</td><td>${n(d.wrote)}</td></tr>`).join('')}</table></details></section>
+<div class="lists">${list('Sources', s.sources, x => x === 'direct' ? 'Direct or unknown' : x)}${list('Countries', s.countries, x => x ? country.of(x) : 'Unknown')}${list('Devices', s.devices, x => x[0].toUpperCase() + x.slice(1))}</div>
+<p class="small">Somebody who comes back on another day counts again. Known robots and browsers that have opened this desk are left out. To see which post brings people, share a link with a label: earfallpuzzles.com/?from=reddit</p></main></body>`;
 }

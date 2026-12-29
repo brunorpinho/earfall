@@ -181,7 +181,7 @@ try {
   }
   await open('192.0.2.4', { label: '<script>', referrer: 'javascript:alert(1)' });
   const seen = await ask('GET', '/desk/visitors', { headers: { ...BROWSER, ...key(), 'User-Agent': PHONE, 'CF-Connecting-IP': '192.0.2.2' } });
-  check('the owner sees the visitors', seen.status === 200 && seen.text.includes('<h1>Visitors</h1>') && seen.text.includes('blog.example.org') && !seen.text.includes('<script'), seen.status);
+  check('the owner sees the visitors', seen.status === 200 && seen.text.includes('<h2>Visitors per day</h2>') && !seen.text.includes('/style.css') && seen.text.includes('blog.example.org') && !seen.text.includes('<script'), seen.status);
   check('that browser is not a visitor any more, not even earlier today', seen.headers['set-cookie']?.[0].startsWith('ours=1;') && seen.headers['set-cookie'][0].includes('HttpOnly') && !(await count()).sources.some(x => x.name === 'link: reddit'));
   for (const headers of [{}, key('guess')]) for (const where of ['/desk/visitors', '/desk/visitors.json']) {
     const a = await ask('GET', where, { headers: { ...BROWSER, ...headers, 'CF-Connecting-IP': '203.0.113.77' } });

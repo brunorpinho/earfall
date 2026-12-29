@@ -99,8 +99,8 @@ const HEADERS = {
   'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 };
 
-const page = (status, title, body, more = {}, head = '') => new Response(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Earfall</title><link rel="icon" type="image/png" href="/favicon.png"><link rel="stylesheet" href="/style.css">${head}</head>${body}</html>`, { status, headers: { ...HEADERS, ...more } });
+const page = (status, title, body, more = {}, look = '<link rel="stylesheet" href="/style.css">') => new Response(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Earfall</title><link rel="icon" type="image/png" href="/favicon.png">${look}</head>${body}</html>`, { status, headers: { ...HEADERS, ...more } });
 
 // What visitors see when something is wrong: the troll again, and a note under his arms. site/received.html and site/404.html look the same.
 const note = (status, title, text, more) => page(status, title, `<body><main class="night desk alone"><img class="troll" src="/pictures/troll.webp" alt="" width="544" height="536"><h1 class="counter">${title}</h1><div class="form">${text}</div></main></body>`, more);
@@ -203,7 +203,7 @@ async function behind(request, url, desk, ranking, visitors) {
   if (url.pathname === '/desk/visitors' || url.pathname === '/desk/visitors.json') {
     const days = Number(url.searchParams.get('days')), count = await visitors.summary([7, 30, 90].includes(days) ? days : 30);
     if (url.pathname.endsWith('.json')) return Response.json(count, { headers: { 'Cache-Control': 'no-store' } });
-    return page(200, 'Visitors', visitorsPage(count), { Refresh: '300' }, '<link rel="stylesheet" href="/desk.css"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'); // left open, it stays up to date
+    return page(200, 'Visitors', visitorsPage(count), { Refresh: '300' }, '<meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/desk.css"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'); // left open, it stays up to date
   }
   const all = await desk.messages();
   if (url.pathname === '/desk/messages.json') {
