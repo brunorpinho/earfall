@@ -29,7 +29,7 @@ const TURNSTILE_ACTION = 'desk';
 const TURNSTILE_HOSTNAMES = 'earfallpuzzles.com,www.earfallpuzzles.com';
 const WANTS = {
   book: 'Tell me when I can buy a copy of the book',
-  game: 'Tell me when the game is out',
+  game: 'Tell me when the game is on Google Play',
   shop: 'Copies for a shop, school or library',
   rights: 'Publishing, translation or licensing',
   other: 'Something else',
