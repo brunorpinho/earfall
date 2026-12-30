@@ -18,7 +18,9 @@ python pictures.py ../earfall-app --book     # the two open pages as well
 
 This makes everything in `site/pictures/` again from the app repository, except the troll and his counter. The troll comes from `art/repairs/cutout.py` there, and has to be cut out again if he has changed in the castle. It takes the screens from `store/pictures/` there, so they are always the same as in the shops. Run the app's own `scripts/store_pictures.py` first if the game looks different now. It needs the Python packages of the book.
 
-**When the game or the book is on sale**, change the lines "Not out yet" and "Not on sale yet" in `site/index.html` and put the link to the shop there. Then write to everybody at the desk who asked for it, also to those already answered: they were told that we would.
+**The game has been on Amazon's Appstore since 30 December 2026.** The link in `site/index.html` names the game by its app ID, in the form that Amazon describes for developers. It opens the shop of the United States, so the line above it says how to find the game from everywhere else.
+
+**When the game is on Google Play or the book is on sale**, change the lines "Coming to Google Play" and "Not on sale yet" in `site/index.html` and put the link to the shop there. "Coming to Android and as a book" in the description at the top, "a book is coming" in the first paragraph and "Tell me when the game is on Google Play" at the desk (also in `src/index.js`) belong to it. Then write to everybody at the desk who asked for it, also to those already answered: they were told that we would.
 
 ## The sales desk
 

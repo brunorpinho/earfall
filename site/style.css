@@ -49,7 +49,7 @@ main>.night{background-image:linear-gradient(#16284d78,#16284d78),url(/pictures/
 .facts{list-style:none;margin:16px 0}
 .facts li{position:relative;padding:3px 0 3px 26px}
 .facts li::before{content:"";position:absolute;left:3px;top:.62em;width:11px;height:11px;background:var(--red);border-radius:3px 5px 4px 6px;transform:rotate(12deg)}
-.status{text-wrap:balance;margin:0 0 18px;font-weight:700;color:var(--red)}
+.status{text-wrap:balance;margin:0 0 18px;font-weight:700;color:var(--red)}.soon{margin:16px 0 18px}
 figcaption{font-size:18px;line-height:1.35;margin-top:12px}
 .tv img{border:9px solid #1b1722;border-bottom-width:13px;border-radius:12px;box-shadow:0 3px 0 #0003,0 16px 34px #2a213055}
 .screens{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:min(66vw,250px);gap:18px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--edge);margin:0 calc(-1*var(--edge));padding:6px var(--edge) 22px}
