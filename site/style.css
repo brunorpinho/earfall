@@ -25,6 +25,7 @@ main>.night{background-image:linear-gradient(#16284d78,#16284d78),url(/pictures/
 .sign:hover{transform:translateX(5px)}
 
 .for{margin-top:8px;font-size:19px}
+.for a{display:table;margin:3px auto}
 
 /* the castle at midnight */
 .hero{overflow:clip;text-align:center;padding-top:22px}
@@ -88,10 +89,30 @@ footer{position:relative;display:grid;align-content:end;min-height:420px;margin-
 footer p,footer div{text-shadow:0 1px 3px #14222a,0 0 9px #14222a}
 footer a{display:inline-block;margin:4px 9px}
 
+/* /book: where our ads lead. One question, and it is on the first screen of a phone */
+.tell{display:grid;grid-template-columns:minmax(118px,36%) minmax(0,1fr);gap:0 20px;align-items:center;padding:10px var(--edge) 54px}
+.tell h1{grid-column:1/-1}
+.tell .idea span{white-space:nowrap}
+.tell h1 img{width:min(50vw,220px);margin:0 auto 6px}
+.tell .cover img{width:100%;box-shadow:inset 4px 0 6px #0003,0 2px 0 #cbbd9a,0 12px 24px #0a1024b3}
+.tell .idea{margin:0;font-size:22px;line-height:1.25;text-wrap:balance}
+.tell .what,.tell .form{grid-column:1/-1}
+.tell .what{margin:16px 0 14px;font-size:19px;line-height:1.36}
+.tell .form{width:100%;margin:0;padding:12px 12px 10px}
+.tell .form input[type=email]{margin-bottom:12px}
+.tell .sign{display:grid;margin:auto}
+.tell .small{margin-top:8px;text-align:center;font-size:16px}
+.tell .cf-turnstile{margin:0}
+.tell+.paper .pages{margin:4px 0 26px}
+.tell+.paper .pages img{box-shadow:0 2px 0 #cbbd9a,0 14px 30px #2a213055}
+.fire{margin-top:20px;padding-top:18px;border-top:2px solid #2a213030}
+.low{min-height:300px;margin-top:0;padding-top:190px}
+
 /* a page with only a note on the desk */
 .alone{min-height:100vh;padding-bottom:210px;background:url(/pictures/wood.webp) calc(50% + 80px) 100%/auto 260px repeat-x,url(/pictures/night.webp) 50% 0/max(100%,900px) auto}
 .alone .counter{font-size:clamp(25px,6.4vw,46px)}
 .alone p+p{margin-top:14px}
+.book-note,:target .desk-note{display:none}:target .book-note{display:revert}   /* /received#book: after the form on /book */
 
 /* pages to read: what we keep, and the messages behind the desk */
 .plain{background:var(--paper) url(/pictures/paper.webp) 0 0/280px}
@@ -119,6 +140,7 @@ h2{font-size:56px}
 .hero h1 img{width:min(100%,420px);margin:0 0 0 -19px}
 .tag{padding:0;margin:6px 0 0;font-size:clamp(22px,2.1vw,27px)}.idea{margin:8px 0 22px;font-size:clamp(20px,1.8vw,23px)}
 .for{font-size:20px;text-shadow:0 1px 4px #1c2f55,0 0 10px #1c2f55}
+.for a{margin:4px 0}
 .hero .sign{margin-left:-7px;min-height:76px;font-size:28px;border-width:0 38px 0 20px;border-image-width:0 40px 0 21px}
 .castle{width:clamp(720px,82vw,1180px);margin:58px 0 0 auto;right:calc(max(0px,50vw - 640px) - 10.5vw);transform:none}
 .paper{padding-top:44px;padding-bottom:56px}
@@ -129,6 +151,15 @@ h2{font-size:56px}
 .book{grid-template-columns:330px minmax(0,1fr);gap:44px 60px;padding-top:84px;padding-bottom:96px;align-items:center}
 .cover img{width:100%}
 .pages{grid-column:1/-1}
+.tell{grid-template-columns:380px minmax(0,560px);justify-content:center;gap:0 70px;padding-top:54px;padding-bottom:90px;align-content:center}
+.tell h1{grid-column:2}.tell h1 img{width:330px;margin:0 0 6px -12px}
+.tell .cover{grid-column:1;grid-row:1/6}
+.tell .idea{font-size:25px}
+.tell .what{grid-column:2;font-size:21px}
+.tell .form{grid-column:2;padding:18px 24px 14px}
+.tell+.paper{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:0 54px;align-items:center}
+.tell+.paper .pages{grid-column:1;grid-row:1/3;margin:0}
+.tell+.paper .facts{align-self:end}.fire{align-self:start}
 .desk{padding-top:70px}
 .form{padding:34px 44px 34px}
 }
