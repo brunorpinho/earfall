@@ -6,7 +6,7 @@ import { DurableObject } from 'cloudflare:workers';
 const ZONE = 'America/Vancouver'; // a day begins and ends where the owner lives
 const PER_MINUTE = 30; // pages from one connection
 const PER_DAY = 20_000; // different visitors. More than that is a robot, and must not fill the storage.
-const PAGES = ['/', '/what-we-keep', '/received'];
+const PAGES = ['/', '/book', '/what-we-keep', '/received'];
 const ROBOT = /bot\b|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|curl|wget|python|voila-check/i;
 
 const dayOf = time => new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(time);

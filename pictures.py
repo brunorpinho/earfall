@@ -126,12 +126,13 @@ def cover():
     """The front of the book. Without the author's name, which the site does not show anywhere but in the privacy policy."""
     os.environ.setdefault("SKIN", "realm")
     sys.path.insert(0, str(APP / "book"))
+    from render import trim
     from render.book import drawn, to_picture
     from skins import load
     skin = load()
     skin.author = ""
-    c, big = skin.cover, OUT / "cover.png"
-    to_picture(drawn(c.front(skin), c.W, c.H), [big], c.W, c.H, 1.5)
+    w, h, big = round(100 * trim.W), round(100 * trim.H), OUT / "cover.png"                       # the cover has a hundred units to the inch
+    to_picture(drawn(skin.cover.front(skin), w, h), [big], w, h, 2)
     save(Image.open(big).convert("RGB"), "cover.webp", 900, 82)
     big.unlink()
 
@@ -155,8 +156,7 @@ def book():
         p.wait_for_timeout(1500)
         halves = []
         for no in (5, 6):
-            i = p.evaluate("no => [...document.querySelectorAll('.page')].findIndex(q => RegExp(`, no[.] ${no}\\\\b`).test(q.innerText))", no)
-            p.locator(".page").nth(i).screenshot(path=OUT / "half.png")
+            p.locator(f".page.solo[data-no='{no}']").screenshot(path=OUT / "half.png")      # stops here if the page is not there
             halves.append(Image.open(OUT / "half.png").convert("RGB"))
         b.close()
     page.unlink()

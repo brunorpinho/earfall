@@ -1,7 +1,7 @@
 // The sales desk: whoever wants to buy something writes to us from the home page. The message is kept here and goes to our inbox.
 // Everything else on earfallpuzzles.com is a plain file in site/ and never runs this code.
 //
-//   POST /desk                 leave a message (the form on the home page)
+//   POST /desk                 leave a message (the form on the home page, and the short one on /book)
 //   GET  /desk/messages        all of them, for the owner (needs LIST_PASSWORD)
 //   GET  /desk/messages.json   the same for the owner's agents (needs LIST_PASSWORD)
 //   POST /desk/answered        mark one as answered, or as waiting again (needs LIST_PASSWORD)
@@ -126,23 +126,24 @@ async function verifyTurnstile(token, ip, env) {
 
 async function leave(request, env, ctx, desk) {
   const form = await request.formData().catch(() => new FormData());
-  if (form.get('nickname')) return go('/received'); // people never see this field, so only robots fill it in
+  const [thanks, back] = form.get('page') === 'book' ? ['/received#book', '/book'] : ['/received', '/#desk'];
+  if (form.get('nickname')) return go(thanks); // people never see this field, so only robots fill it in
   const ip = request.headers.get('CF-Connecting-IP');
   const rawToken = form.get('cf-turnstile-response');
   const token = typeof rawToken === 'string' ? rawToken.trim() : '';
   if (!await verifyTurnstile(token, ip, env)) {
-    return note(403, 'Could not check you are human', '<p>The Cloudflare check did not go through, so nothing was sent. Please <a href="/#desk">go back and try again</a>, or write directly to <a href="mailto:hello@earfallpuzzles.com">hello@earfallpuzzles.com</a>.</p>');
+    return note(403, 'Could not check you are human', `<p>The Cloudflare check did not go through, so nothing was sent. Please <a href="${back}">go back and try again</a>, or write directly to <a href="mailto:hello@earfallpuzzles.com">hello@earfallpuzzles.com</a>.</p>`);
   }
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   if (email.length > 254 || !EMAIL.test(email)) {
-    return note(400, 'Check your email address', '<p>That does not look like an email address, so nothing was sent. Please <a href="/#desk">go back and try again</a>.</p>');
+    return note(400, 'Check your email address', `<p>That does not look like an email address, so nothing was sent. Please <a href="${back}">go back and try again</a>.</p>`);
   }
   const wants = Object.keys(WANTS).filter(w => form.getAll('wants').includes(w));
   const message = String(form.get('message') ?? '').replaceAll('\r\n', '\n').trim().slice(0, 4000);
   const today = await desk.leave({ email, wants, message }, ip ?? 'unknown');
-  if (!today) return note(429, 'Too many messages at once', '<p>You have sent several messages in the last minute, so this one was not sent. Please <a href="/#desk">try again in a minute</a>.</p>');
+  if (!today) return note(429, 'Too many messages at once', `<p>You have sent several messages in the last minute, so this one was not sent. Please <a href="${back}">try again in a minute</a>.</p>`);
   if (today <= MAILS_PER_DAY) ctx.waitUntil(tell(env, { email, wants, message }, today === MAILS_PER_DAY));
-  return go('/received');
+  return go(thanks);
 }
 
 // An email to our own inbox. Answering it answers the buyer, who then sees all of this quoted below the answer. So nothing in it is only for us.

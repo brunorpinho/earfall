@@ -106,6 +106,18 @@ try {
     const a = await write({ email, message: 'hello' });
     check(`refused: ${JSON.stringify(email).slice(0, 44)}`, a.status === 400 && a.text.includes('Check your email address'), a.status);
   }
+  // the short form on /book
+  const book = await ask('GET', '/book', { headers: BROWSER });
+  check('/book has the short form, and it asks for the book', book.status === 200 && book.text.includes('action="/desk"') && /name="page" value="book"/.test(book.text) && /name="wants" value="book"/.test(book.text) && /class="cf-turnstile"[^>]*data-action="desk"/.test(book.text));
+  check('no text is missing anywhere', readdirSync('site').filter(f => f.endsWith('.html')).every(f => !readFileSync(`site/${f}`, 'utf8').includes('@@')));
+  const short = await write({ page: 'book', wants: 'book', email: 'eve@example.com' });
+  check('it leads to the thank-you page with its own words', short.status === 303 && short.to === '/received#book' && /<main[^>]* id="book"/.test((await ask('GET', '/received', { headers: BROWSER })).text), short.to);
+  const [eve] = await messages();
+  check('and the message is at the desk', eve.email === 'eve@example.com' && eve.wants.join() === 'book', eve);
+  const typo = await write({ page: 'book', wants: 'book', email: 'eve@example' });
+  check('a typo there leads back there', typo.status === 400 && typo.text.includes('href="/book"') && !typo.text.includes('/#desk'), typo.status);
+  await ask('POST', '/desk/remove', { form: { id: eve.id }, headers: key() });
+
   const robot = await write({ email: 'robot@example.com', nickname: 'Robby' }, undefined, null);
   check('a robot is thanked and not kept', robot.status === 303 && (await messages()).length === 2);
   await write({ email: "o'neil+puzzles@sub.example.co.uk", message: 'x'.repeat(9000) });
@@ -136,8 +148,8 @@ try {
   const many = []; for (let i = 0; i < 6; i++) many.push((await write({ email: `n${i}@example.com` }, '198.51.100.7')).status);
   check('the sixth message in a minute from one connection waits', many.join() === '303,303,303,303,303,429', many.join());
   while ((await messages()).length < 45) await write({ email: 'crowd@example.com' });
-  const all = await mailed(41), last = all.at(-1);
-  check('a flood is kept, but stops filling the inbox', all.length === 41 && last.text.includes('the desk stops sending them for now'), all.length); // 40 in a day, and the one that was deleted
+  const all = await mailed(42), last = all.at(-1);
+  check('a flood is kept, but stops filling the inbox', all.length === 42 && last.text.includes('the desk stops sending them for now'), all.length); // 40 in a day, and the two that were deleted
 
   const knock = (ip, password) => ask('GET', '/desk/messages.json', { headers: { ...(password !== undefined && key(password)), 'CF-Connecting-IP': ip } });
   const guesses = []; for (let i = 0; i < 6; i++) guesses.push((await knock('203.0.113.1', `guess ${i}`)).status);
@@ -189,9 +201,31 @@ try {
   }
   for (let i = 0; i < 40; i++) await open('198.51.100.9', {}, { 'User-Agent': `${PHONE} ${i}` });
   check('one connection cannot invent more than thirty visitors a minute', (await count()).today.visitors === 34, (await count()).today.visitors);
-  for (const where of ['/', '/what-we-keep', '/received']) {
+  for (const where of ['/', '/book', '/what-we-keep', '/received']) {
     const a = await ask('GET', where, { headers: BROWSER });
     check(`${where} is counted, and its own rules allow that`, a.text.includes('src="/seen.js"') && a.headers['content-security-policy'].includes("script-src 'self'") && a.headers['content-security-policy'].includes("connect-src 'self'"));
+  }
+
+  // Google's tag: site/ads.js runs here in a browser made of nothing but what it looks at
+  const ads = readFileSync('site/ads.js', 'utf8'), id = ads.match(/^const ID = '(.*?)';/m)?.[1];
+  check('the ID from Google Ads is there or empty', id === '' || /^AW-\d{6,}$/.test(id), id);
+  const tag = ({ search = '', cookie = '', webdriver = false, code = ads.replace(`ID = '${id}'`, "ID = 'AW-123456789'") }) => {
+    const added = [], window = {};
+    new Function('window', 'location', 'document', 'navigator', code.replace(/\bgtag\(/g, 'window.gtag('))(window, { search }, { cookie, createElement: () => ({}), head: { append: x => added.push(x) } }, { webdriver });
+    return { src: added[0]?.src, told: (window.dataLayer ?? []).map(a => [...a]) };
+  };
+  for (const [who, how] of [['an ordinary visitor', {}], ['somebody with another label', { search: '?from=reddit' }], ['a browser of an agent', { search: '?gclid=x', webdriver: true }], ['somebody from an ad while the ID is missing', { search: '?gclid=x', code: ads.replace(`ID = '${id}'`, "ID = ''") }]]) {
+    const t = tag(how);
+    check(`no Google tag for ${who}`, !t.src && !t.told.length, t);
+  }
+  for (const [who, how] of [['from an ad', { search: '?gclid=x' }], ['from an ad on an iPhone', { search: '?a=b&wbraid=x' }], ['who came from an ad and opens the next page', { cookie: 'a=b; _gcl_aw=GCL.1.x' }]]) {
+    const t = tag(how), rules = t.told.filter(a => a[0] === 'consent').map(a => a[2]);
+    check(`Google's tag for somebody ${who}`, t.src === 'https://www.googletagmanager.com/gtag/js?id=AW-123456789' && t.told.findIndex(a => a[0] === 'config') > t.told.findLastIndex(a => a[0] === 'consent'), t.src);
+    check('without personal ads anywhere, and without cookies in Europe and Quebec', rules.every(r => r.ad_personalization === 'denied' && r.analytics_storage === 'denied') && rules.some(r => r.region?.includes('DE') && r.region.includes('GB') && r.region.includes('CA-QC') && r.ad_storage === 'denied' && r.ad_user_data === 'denied'), rules);
+  }
+  for (const where of ['/', '/book', '/received']) {
+    const a = await ask('GET', where, { headers: BROWSER });
+    check(`${where} may load it`, a.text.includes('src="/ads.js"') && /script-src [^;]*https:\/\/www\.googletagmanager\.com/.test(a.headers['content-security-policy']) && /connect-src [^;]*https:\/\/www\.googleadservices\.com/.test(a.headers['content-security-policy']));
   }
 
   const visit = await ask('GET', '/desk', { headers: BROWSER });
