@@ -1,6 +1,6 @@
 // The website at earfallpuzzles.com: static files in site/, served by Cloudflare.
 // Only /desk and /rank run code: src/index.js keeps the messages to the sales desk and sends each one to our inbox, src/ranking.js is the ranking of the game.
-// /seen runs code too: src/visitors.js counts the visitors.
+// /seen runs code too: src/visitors.js counts the visitors. src/dashboard.js is the page with the numbers of every store.
 // Deployed by .github/workflows/deploy.yml on every push to main.
 {
   "name": "earfall-site",
@@ -15,12 +15,13 @@
     // Without this line a browser sending the form would get the 404 page.
     "run_worker_first": ["/desk", "/desk/*", "/rank/*", "/seen"]
   },
-  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }, { "name": "RANKING", "class_name": "Ranking" }, { "name": "VISITORS", "class_name": "Visitors" }] },
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }, { "name": "RANKING", "class_name": "Ranking" }, { "name": "VISITORS", "class_name": "Visitors" }, { "name": "DASHBOARD", "class_name": "Dashboard" }] },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["BookList"] },
     { "tag": "v2", "renamed_classes": [{ "from": "BookList", "to": "Desk" }] },
     { "tag": "v3", "new_sqlite_classes": ["Ranking"] },
-    { "tag": "v4", "new_sqlite_classes": ["Visitors"] }
+    { "tag": "v4", "new_sqlite_classes": ["Visitors"] },
+    { "tag": "v5", "new_sqlite_classes": ["Dashboard"] }
   ],
   // Free, because it only ever writes to the secret DESK_EMAIL, an address that is verified under Email Routing at Cloudflare.
   "send_email": [{ "name": "MAIL" }],

@@ -127,7 +127,7 @@ export function visitorsPage(s) {
 
   const list = (title, rows, name) => `<section class="card"><h2>${title}</h2>${rows.length ? `<table>${rows.map(r => `<tr><td>${name(r.name)}<meter min="0" max="${s.all.visitors}" value="${r.visitors}"></meter></td><td>${n(r.visitors)}</td><td>${Math.round(r.visitors / s.all.visitors * 100)}%</td></tr>`).join('')}</table>` : '<p>No visitors yet</p>'}</section>`;
   const clock = s.last && new Intl.DateTimeFormat('en-CA', { timeZone: s.zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(s.last);
-  return `<body><main><nav><b>Visitors</b><a href="/desk/messages">Messages</a><a href="/desk/ranking">Ranking</a></nav>
+  return `<body><main><nav><a href="/desk/dashboard">Dashboard</a><b>Visitors</b><a href="/desk/messages">Messages</a><a href="/desk/ranking">Ranking</a></nav>
 <header><div><h1>earfallpuzzles.com</h1><p>${clock ? `Last visit today at ${clock}` : 'No visits today yet'}${s.began ? `. Counting since ${nice(s.began, { year: 'numeric' })}` : ''}</p></div>
 <p class="span">${[7, 30, 90].map(d => d === s.span ? `<b>${d} days</b>` : `<a href="/desk/visitors?days=${d}">${d} days</a>`).join('')}</p></header>
 <ul class="tiles">${tile('Today', s.today)}${tile('Yesterday', s.yesterday)}${s.span === 7 ? '' : tile('Last 7 days', s.week)}${tile(`Last ${s.span} days`, s.all)}<li><span>Wrote to the desk</span><b>${n(s.all.wrote)}</b><span>in ${s.span} days</span></li></ul>
