@@ -99,7 +99,8 @@
   function remember() { past.push([copy(on), copy(no)]); }
   function square(i) {
     var p = at(i);
-    if (done || ending) { if (ending && p) choose(p); return; }
+    if (done) return;
+    if (ending) { if (p) choose(p); else ask('Nobody is standing there.'); return; }
     if (crossing && !p) { remember(); if (no[i]) delete no[i]; else no[i] = 1; paint(); save(); return; }
     if (p && p !== who) { choose(p); return; }
     if (!who) { say('First tap one of the people below.'); return; }
@@ -112,9 +113,11 @@
   function check() {
     var k = 0, n, odd = '';
     for (n in on) if (on[n] !== P.sol[n]) { k++; if (!odd && P.why[n][on[n]]) odd = ' ' + P.why[n][on[n]]; }
-    if (!k) { ending = true; who = null; paint(); say('<b>Everybody is in the right place.</b> Now tap the person whom nobody heard.'); return; }
+    if (!k) { ending = true; who = null; paint(); ask('Everybody is in the right place.'); return; }
     say('<b>Not quite.</b> ' + (k === 1 ? 'One person is' : k + ' people are') + ' in the wrong square.' + odd);
   }
+  /* the last question: a tap on the map and a tap on a box below it both answer it */
+  function ask(first) { say(first + ' <b>' + P.q + '</b> Tap the one person whom nobody heard, on the map or below it.'); }
   function win() {
     var k = 0; while (ALL[k] !== P) k++;
     done = true; ending = false; who = P.who; paint(); kept.done[P.no] = 1; save(); delete kept.at[P.no]; try { window.localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { }
@@ -123,7 +126,7 @@
     tap($('all'), home); tap($('next'), k + 1 < ALL.length ? function () { open(k + 1); } : more);
   }
   function clues() { var h = [], k; for (k = 0; k < P.folk.length; k++) h.push('<b>' + P.folk[k][0] + ':</b> ' + P.folk[k][1]); say(h.join('<br>')); }
-  function hint() { if (ending) { say('Look for the person whom nobody could hear.'); return; } say(P.tips[Math.min(tips, P.tips.length - 1)]); tips++; save(); }
+  function hint() { if (ending) { say('Look around each person: eight squares, or two squares far for an elf. Who has nobody there?'); return; } say(P.tips[Math.min(tips, P.tips.length - 1)]); tips++; save(); }
   function undo() { var b; ending = false; b = past.pop(); if (b) { on = b[0]; no = b[1]; } paint(); save(); say(who ? clue(who) : 'Tap a person, then a square.'); }
   function menu() {
     page('<h1>' + P.t + '</h1><p>' + P.s + '</p><p><b>' + P.q + '</b></p>' + button('ok', 'Back to the map', ' big') + button('how', 'How it works') + button('again', 'Start again') + button('all', 'All puzzles'));
