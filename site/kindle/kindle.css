@@ -6,25 +6,35 @@ body { font-family: Bookerly, Georgia, serif; line-height: 1.35; -webkit-text-si
 h1 { font-size: 1.7em; line-height: 1.15; margin: .1em 0 .4em; }
 h2 { font-size: 1.1em; margin: .8em 0 .2em; }
 p { margin: 0 0 .5em; }
+a { color: #000; }
 .over { margin: 0; }
-.tiny { font-size: .72em; margin-top: 1em; }
-.btn { display: block; border: 2px solid #000; background: #fff; color: #000; text-decoration: none; text-align: center; padding: .45em 0; -webkit-user-select: none; user-select: none; }
+.btn { display: block; border: 2px solid #000; background: #fff; color: #000; text-decoration: none; text-align: center; padding: .45em 0; margin: 0 0 .5em; -webkit-user-select: none; user-select: none; }
 .big { font-size: 1.25em; font-weight: bold; margin: .7em 0; background: #000; color: #fff; }
-#map { position: relative; width: 26em; margin: 0 auto; }
-#picture { display: block; width: 100%; height: auto; }
+.item { display: block; position: relative; border: 2px solid #000; text-decoration: none; padding: .5em 5.5em .5em .7em; margin: 0 0 .45em; }
+.item b { font-size: 1.12em; }
+.item i { position: absolute; right: .7em; top: .6em; font-style: normal; }
+.sign { position: relative; padding-left: 3.4em; min-height: 2.1em; }
+.sign img { position: absolute; left: 0; top: .1em; width: 2.6em; height: auto; max-height: 2.4em; }
+.qr { float: right; width: 8.5em; height: 8.5em; margin: 0 0 .5em 1em; }
+#map { position: relative; margin: 0 auto; }
+#picture { display: block; width: 100%; height: 100%; }
+#names { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 #cells { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.cell { position: absolute; display: block; width:18.018%;height:17.606%; text-align: center; text-decoration: none; color: #000; }
+.cell { position: absolute; display: block; text-align: center; text-decoration: none; color: #000; }
 .cell u { position: absolute; left: 15%; right: 15%; top: 15%; bottom: 15%; display: block; background: url(/kindle/seen.png); background-size: 12px 12px; }
-.cell img { position: absolute; left: 17%; top: 1%; width: 66%; height: auto; }
-.cell b { position: absolute; left: 4%; right: 4%; bottom: 2%; display: block; background: #fff; border: 2px solid #000; font-family: Helvetica, Arial, sans-serif; font-size: .72em; line-height: 1.35; }
+.cell s { position: absolute; left: 25%; top: 20%; width: 50%; display: block; text-decoration: none; font: bold 2.1em/1.1 Helvetica, Arial, sans-serif; }
+.cell img { position: absolute; z-index: 3; bottom: 12%; height: auto; }
+.cell b { position: absolute; z-index: 3; left: 1%; right: 1%; bottom: 1%; display: block; background: #fff; border: 2px solid #000; font-family: Helvetica, Arial, sans-serif; font-size: .7em; line-height: 1.3; }
 .cell.mine b { background: #000; color: #fff; }
-#folk { height: 4.5em; margin: .4em 0 0; }
-.man { float: left; display: block; position: relative; width: 24%; margin: 0 .5%; height: 4.4em; border: 2px solid #777; color: #000; text-decoration: none; background: #fff; }
-.man img { position: absolute; left: 5%; top: .2em; height: 3.7em; width: auto; }
-.man span { position: absolute; left: 2.9em; right: 0; top: .7em; font-size: 1em; text-align: center; }
-.man i { position: absolute; left: 2.9em; right: 0; top: 2.1em; text-align: center; font-style: normal; font-weight: bold; }
+#folk { height: 4.9em; margin: .35em 0 0; }
+.man { float: left; display: block; position: relative; margin: 0 .4%; height: 4.8em; border: 2px solid #777; color: #000; text-decoration: none; background: #fff; text-align: center; }
+.man img { display: block; margin: .15em auto 0; height: 3.1em; width: auto; }
+.man span { display: block; font-size: .85em; line-height: 1.3; }
+.man.in span { font-weight: bold; }
 .man.pick { border: 5px solid #000; }
-#say { min-height: 2.9em; padding: .35em .3em; }
+.man.pick img { margin-top: 0; }
+#say { min-height: 2.9em; padding: .3em .3em; }
 #tools { height: 2.7em; }
-#tools .btn { float: left; width: 24%; margin: 0 .5%; }
-#tools .wide { width: 99%; }
+#tools .btn { float: left; width: 19.2%; margin: 0 .4%; }
+#tools .half { width: 49.2%; }
+#tools .on { background: #000; color: #fff; }
